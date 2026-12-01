@@ -682,6 +682,21 @@
       color: #92400E !important;
       border: 1.5px solid #D97706 !important;
     }
+
+    /* Unified Export-Share Ready State (Emerald Green + Optional Pulse) */
+    .btn-share-ready {
+      background: linear-gradient(135deg, #10B981, #059669) !important;
+      color: #FFFFFF !important;
+      border-color: #34D399 !important;
+      box-shadow: 0 8px 22px rgba(16, 185, 129, 0.38) !important;
+    }
+    @keyframes shareReadyPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65), 0 8px 22px rgba(16, 185, 129, 0.42); }
+      50% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0), 0 12px 28px rgba(16, 185, 129, 0.62); }
+    }
+    .btn-share-ready.pulse {
+      animation: shareReadyPulse 1.3s ease-in-out infinite !important;
+    }
   </style>
 </head>
 <body class="antialiased">
@@ -1489,283 +1504,27 @@
       ojols: ["gofood", "grabfood", "shopeefood"],
       showHalal: true,
       img: null,
-      activeSample: "nasgor"
+      activeSample: "nasgor",
+      photoId: "sample:nasgor",
+      lastVideoFile: null,
+      lastVideoHash: null,
+      lastVideoBlobUrl: null,
+      lastPosterFile: null,
+      lastPosterHash: null,
+      trialConsumedHashes: new Set()
     };
 
     let toastTimer = null;
-    function showToast(msg) {
-      const el = $("toast");
-      el.textContent = msg;
-      el.classList.remove("hidden");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add("hidden"), 2800);
-    }
-
-    function copyTextToClipboard(text, okMsg) {
-      const ta = document.createElement("textarea");
-      ta.value = text; ta.setAttribute("readonly", "");
-      ta.style.position = "fixed"; ta.style.top = "-9999px";
-      document.body.appendChild(ta); ta.focus(); ta.select();
-      try {
-        showToast(document.execCommand("copy") ? okMsg : "Salin manual teks yang dipilih.");
-      } catch (_) { showToast("Gagal menyalin otomatis."); }
-      document.body.removeChild(ta);
-    }
-
-    // =========================================================================
-    // C. THEME SWITCHER
-    // =========================================================================
-    function applyTheme(t, notify = false) {
-      const mode = t === "light" ? "light" : "dark";
-      state.theme = mode;
-      const root = document.documentElement;
-      root.setAttribute("data-theme", mode);
-      root.classList.toggle("theme-light", mode === "light");
-      root.classList.toggle("theme-dark", mode === "dark");
-      root.style.colorScheme = mode;
-      lsSet(LS_THEME, mode);
-
-      const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute("content", mode === "light" ? "#F3F5F9" : "#0B0C10");
-
-      $("themeIcon").textContent = mode === "dark" ? "☀️" : "🌙";
-      $("themeLabel").textContent = mode === "dark" ? "Terang" : "Gelap";
-      if (notify) showToast(mode === "light" ? "☀️ Tema Terang aktif!" : "🌙 Tema Gelap aktif!");
-    }
-
-    // =========================================================================
-    // D. ANTI-BLANK MULTI-PATH SAMPLE LOADER + PROCEDURAL FALLBACK
-    // =========================================================================
-    function createRNG(seed = 2026) {
-      let a = seed >>> 0;
-      return () => {
-        a |= 0; a = (a + 0x6d2b79f5) | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
-    }
-
-    function drawRoundRect(c, x, y, w, h, r) {
-      c.beginPath();
-      if (typeof c.roundRect === "function") c.roundRect(x, y, w, h, r);
-      else {
-        const rr = Math.min(r, w / 2, h / 2);
-        c.moveTo(x + rr, y);
-        c.arcTo(x + w, y, x + w, y + h, rr);
-        c.arcTo(x + w, y + h, x, y + h, rr);
-        c.arcTo(x, y + h, x, y, rr);
-        c.arcTo(x, y, x + w, y, rr);
-        c.closePath();
-      }
-    }
-
-    /**
-     * Anti-Blank Multi-Path Loader:
-     * Mencoba otomatis /assets/samples/, ../assets/samples/, dan ./assets/samples/ dengan ?v=73
-     */
-    function loadRealSampleImage(filename, onSuccess, onFallback, extraPaths = []) {
-      const paths = [
-        ...extraPaths,
-        `/assets/samples/${filename}`,
-        `../assets/samples/${filename}`,
-        `./assets/samples/${filename}`
-      ];
-      let idx = 0;
-
-      function tryNext() {
-        if (idx >= paths.length) {
-          if (onFallback) onFallback();
-          return;
-        }
-        const img = new Image();
-        img.crossOrigin = "anonymous";
-        img.onload = () => {
-          if (img.naturalWidth > 0) onSuccess(img, paths[idx]);
-          else { idx++; tryNext(); }
-        };
-        img.onerror = () => { idx++; tryNext(); };
-        img.src = paths[idx] + "?v=73";
-      }
-      tryNext();
-    }
-
-    function createProceduralDish(kind) {
-      const c = document.createElement("canvas");
-      c.width = 720; c.height = 960;
-      const g = c.getContext("2d");
-      const rng = createRNG(kind === "nasgor" ? 11 : kind === "bakso" ? 22 : kind === "geprek" ? 33 : 44);
-
-      const bg = g.createRadialGradient(360, 410, 50, 360, 440, 620);
-      if (kind === "eskopi") { bg.addColorStop(0, "#3b2416"); bg.addColorStop(0.55, "#191310"); bg.addColorStop(1, "#090b10"); }
-      else if (kind === "bakso") { bg.addColorStop(0, "#3f1712"); bg.addColorStop(0.6, "#1b0d0b"); bg.addColorStop(1, "#0a0708"); }
-      else { bg.addColorStop(0, "#472512"); bg.addColorStop(0.6, "#1e110a"); bg.addColorStop(1, "#0b0706"); }
-      g.fillStyle = bg; g.fillRect(0, 0, 720, 960);
-
-      for (let y = 0; y < 960; y += 14) {
-        g.fillStyle = y % 28 === 0 ? "rgba(255,195,125,0.05)" : "rgba(0,0,0,0.09)";
-        g.fillRect(0, y, 720, 4);
-      }
-
-      const cx = 360, cy = 420;
-      if (kind === "nasgor") {
-        g.save(); g.shadowColor = "rgba(0,0,0,0.72)"; g.shadowBlur = 45; g.shadowOffsetY = 22;
-        g.fillStyle = "#f1f5f9"; g.beginPath(); g.arc(cx, cy, 224, 0, 6.28); g.fill(); g.restore();
-        const mound = g.createRadialGradient(cx - 20, cy + 10, 20, cx, cy + 20, 165);
-        mound.addColorStop(0, "#b45309"); mound.addColorStop(0.7, "#7c2d12"); mound.addColorStop(1, "#451a03");
-        g.fillStyle = mound; g.beginPath(); g.ellipse(cx - 4, cy + 20, 160, 140, 0, 0, 6.28); g.fill();
-        for (let i = 0; i < 320; i++) {
-          const a = rng() * 6.28, d = Math.sqrt(rng()) * 145;
-          g.fillStyle = i % 4 === 0 ? "#f59e0b" : (i % 2 === 0 ? "#b45309" : "#92400e");
-          g.beginPath(); g.ellipse(cx - 4 + Math.cos(a) * d, cy + 20 + Math.sin(a) * d * 0.85, 7, 3.2, rng() * 3, 0, 6.28); g.fill();
-        }
-        [[-52, 16], [-12, 34], [-72, 54], [-22, 70], [18, 56]].forEach(([mx, my]) => {
-          g.fillStyle = "#451a03"; drawRoundRect(g, cx + mx - 15, cy + my - 10, 30, 20, 6); g.fill();
-        });
-        g.fillStyle = "#ffffff"; g.beginPath(); g.ellipse(cx + 68, cy - 34, 52, 40, 0.2, 0, 6.28); g.fill();
-        g.fillStyle = "#facc15"; g.beginPath(); g.arc(cx + 68, cy - 34, 22, 0, 6.28); g.fill();
-        g.fillStyle = "#fef3c7"; g.beginPath(); g.ellipse(cx - 72, cy - 82, 44, 28, -0.2, 0, 6.28); g.fill();
-        g.fillStyle = "#16a34a"; g.beginPath(); g.arc(cx + 126, cy - 52, 26, 0, 6.28); g.fill();
-        g.fillStyle = "#dc2626"; g.beginPath(); g.arc(cx + 132, cy + 8, 28, 0, 6.28); g.fill();
-      } else if (kind === "bakso") {
-        g.save(); g.shadowColor = "rgba(0,0,0,0.75)"; g.shadowBlur = 45; g.shadowOffsetY = 22;
-        g.fillStyle = "#f8fafc"; g.beginPath(); g.arc(cx, cy, 224, 0, 6.28); g.fill(); g.restore();
-        const broth = g.createRadialGradient(cx - 20, cy - 20, 20, cx, cy, 194);
-        broth.addColorStop(0, "#dc2626"); broth.addColorStop(0.65, "#991b1b"); broth.addColorStop(1, "#450a0a");
-        g.fillStyle = broth; g.beginPath(); g.arc(cx, cy, 194, 0, 6.28); g.fill();
-        [[-90, -52, 42], [-16, -90, 44], [64, -74, 38], [-110, 34, 39], [-30, 8, 46], [-56, 106, 38], [58, 98, 40]].forEach(([bx, by, br]) => {
-          const b = g.createRadialGradient(cx + bx - 10, cy + by - 10, 4, cx + bx, cy + by, br);
-          b.addColorStop(0, "#d6c5b3"); b.addColorStop(0.55, "#8d7564"); b.addColorStop(1, "#4a382c");
-          g.fillStyle = b; g.beginPath(); g.arc(cx + bx, cy + by, br, 0, 6.28); g.fill();
-        });
-      } else if (kind === "geprek") {
-        g.save(); g.shadowColor = "rgba(0,0,0,0.75)"; g.shadowBlur = 42; g.shadowOffsetY = 22;
-        g.fillStyle = "#fef3c7"; g.beginPath(); g.arc(cx, cy, 224, 0, 6.28); g.fill(); g.restore();
-        g.fillStyle = "#166534"; g.beginPath(); g.arc(cx, cy, 196, 0, 6.28); g.fill();
-        g.fillStyle = "#ffffff"; g.beginPath(); g.arc(cx - 64, cy - 66, 74, 0, 6.28); g.fill();
-        const ch = g.createRadialGradient(cx + 10, cy + 16, 20, cx + 20, cy + 32, 138);
-        ch.addColorStop(0, "#f59e0b"); ch.addColorStop(0.6, "#b45309"); ch.addColorStop(1, "#78350f");
-        g.fillStyle = ch; g.beginPath(); g.ellipse(cx + 22, cy + 32, 134, 94, -0.15, 0, 6.28); g.fill();
-        for (let i = 0; i < 85; i++) {
-          const a = rng() * 6.28, d = rng() * 76;
-          g.fillStyle = i % 3 === 0 ? "#fde047" : "#dc2626";
-          g.beginPath(); g.arc(cx + 22 + Math.cos(a) * d, cy + 28 + Math.sin(a) * d * 0.65, 5 + rng() * 4, 0, 6.28); g.fill();
-        }
-      } else {
-        g.strokeStyle = "rgba(226,232,240,0.88)"; g.lineWidth = 18; g.lineCap = "round";
-        g.beginPath(); g.moveTo(cx - 62, cy - 270); g.lineTo(cx - 12, cy - 108); g.stroke();
-        g.save(); g.shadowColor = "rgba(0,0,0,0.65)"; g.shadowBlur = 45; g.shadowOffsetY = 22;
-        g.beginPath();
-        g.moveTo(cx - 126, cy - 172); g.lineTo(cx + 126, cy - 172);
-        g.lineTo(cx + 94, cy + 214); g.quadraticCurveTo(cx, cy + 232, cx - 94, cy + 214); g.closePath();
-        const cg = g.createLinearGradient(0, cy - 172, 0, cy + 220);
-        cg.addColorStop(0, "#92400e"); cg.addColorStop(0.30, "#78350f");
-        cg.addColorStop(0.56, "#e7d7c1"); cg.addColorStop(0.84, "#fef3c7"); cg.addColorStop(1, "#270f03");
-        g.fillStyle = cg; g.fill(); g.restore();
-        [[-52,-135,54],[12,-142,58],[54,-122,50],[-24,-78,50],[34,-82,48]].forEach(([ix,iy,isz]) => {
-          g.fillStyle = "rgba(224,242,254,0.36)"; g.strokeStyle = "rgba(255,255,255,0.65)"; g.lineWidth = 2.5;
-          drawRoundRect(g, cx + ix - isz / 2, cy + iy - isz / 2, isz, isz * 0.85, 10); g.fill(); g.stroke();
-        });
-      }
-      return c;
-    }
-
-    const SAMPLE_PRESETS = {
-      nasgor: {
-        file: "sample-lauk-nasi.webp", extra: [],
-        layout: "flashSale", fx: "steam", audio: "sizzle",
-        badgeTop: "🔥 PROMO TERBATAS HARI INI",
-        menuName: "NASI GORENG KAMBING SULTAN",
-        subcopy: "Rempah Timur Tengah Asli • Daging Empuk Juicy",
-        oldPrice: "Rp 35.000", promoPrice: "Rp 24.500"
-      },
-      bakso: {
-        file: "sample-kuah-pedas.webp", extra: [],
-        layout: "sultan", fx: "steam", audio: "sizzle",
-        badgeTop: "🌶️ PEDAS NAMPOL BIKIN NAGIH",
-        menuName: "BAKSO URAT MERCON JUMBO",
-        subcopy: "Full Daging Sapi Asli • Kuah Kaldu Pedas",
-        oldPrice: "Rp 28.000", promoPrice: "Rp 19.500"
-      },
-      eskopi: {
-        file: "sample-minuman.webp", extra: [],
-        layout: "kafe", fx: "cold", audio: "ice",
-        badgeTop: "🧊 SEGAR DINGIN SIANG INI",
-        menuName: "ES KOPI SUSU GULA AREN",
-        subcopy: "100% Arabika Pilihan • Creamy & Segar",
-        oldPrice: "Rp 22.000", promoPrice: "Rp 15.000"
-      },
-      geprek: {
-        file: "sample-lauk-nasi.webp", extra: ["/assets/lp/ba-geprek-after.webp", "../assets/lp/ba-geprek-after.webp"],
-        layout: "split", fx: "sizzle", audio: "sizzle",
-        badgeTop: "⚡ FLASH SALE AYAM GEPREK",
-        menuName: "AYAM GEPREK KRISPI SAMBAL BAWANG",
-        subcopy: "Krispi Tahan Lama • Sambal Korek Dadakan",
-        oldPrice: "Rp 25.000", promoPrice: "Rp 18.000"
-      }
-    };
-
-    const proceduralCache = {};
-    function getProceduralDish(kind) {
-      if (!proceduralCache[kind]) proceduralCache[kind] = createProceduralDish(kind);
-      return proceduralCache[kind];
-    }
-
-    function setSourceStatus(isReal, label) {
-      const el = $("sampleSourceStatus");
-      el.classList.toggle("is-real", isReal);
-      el.textContent = label;
-    }
-
-    function initSampleGalleryThumbnails() {
-      Object.keys(SAMPLE_PRESETS).forEach((key) => {
-        const cfg = SAMPLE_PRESETS[key];
-        const thumbEl = $(`thumb-${key}`);
-        if (!thumbEl) return;
-        // Set procedural fallback immediately so thumbnail is never blank
-        thumbEl.src = getProceduralDish(key).toDataURL("image/jpeg", 0.72);
-        loadRealSampleImage(
-          cfg.file,
-          (img) => { thumbEl.src = img.src; },
-          null,
-          cfg.extra
-        );
-      });
-    }
-
+// ... existing code ... -->
     function applySamplePreset(key, applyCopy = true) {
       const cfg = SAMPLE_PRESETS[key];
       if (!cfg) return;
       state.activeSample = key;
+      state.photoId = `sample:${key}`;
       document.querySelectorAll("#sampleGalleryGrid button").forEach((b) => b.classList.toggle("active", b.dataset.sample === key));
-
-      // Immediate non-blank fallback render while real .webp loads
-      state.img = getProceduralDish(key);
-      setSourceStatus(false, "🎨 Mode Pratinjau Offline");
-
-      if (applyCopy) {
-        state.layout = cfg.layout;
-        state.fxMode = cfg.fx;
-        state.audioPreset = cfg.audio;
-        state.badgeTop = cfg.badgeTop;
-        state.menuName = cfg.menuName;
-        state.subcopy = cfg.subcopy;
-        state.oldPrice = cfg.oldPrice;
-        state.promoPrice = cfg.promoPrice;
-
-        $("inBadgeTop").value = cfg.badgeTop;
-        $("inMenuName").value = cfg.menuName;
-        $("inSubcopy").value = cfg.subcopy;
-        $("inOldPrice").value = cfg.oldPrice;
-        $("inPromoPrice").value = cfg.promoPrice;
-        $("audioPreset").value = cfg.audio;
-
-        document.querySelectorAll("#layoutButtons button").forEach((b) => b.classList.toggle("active", b.dataset.layout === cfg.layout));
-        document.querySelectorAll("#fxButtons button").forEach((b) => b.classList.toggle("active", b.dataset.fx === cfg.fx));
-        updateCaptions();
-      }
-
+// ... existing code ... -->
       rebuildBokehCache();
+      syncExportShareButtons();
       if (state.tab === "poster") renderPoster(); else reelsClock = 0;
 
       loadRealSampleImage(
@@ -1773,8 +1532,10 @@
         (img) => {
           if (state.activeSample !== key) return;
           state.img = img;
+          state.photoId = `sample-real:${key}`;
           setSourceStatus(true, "✅ Foto Sampel Asli");
           rebuildBokehCache();
+          syncExportShareButtons();
           if (state.tab === "poster") renderPoster();
         },
         () => {
@@ -1787,533 +1548,19 @@
 
     // =========================================================================
     // E. DSLR BOKEH CACHE & COLOR GRADE
-    // =========================================================================
-    let blurCacheCanvas = null;
-    const bokehScratch = document.createElement("canvas");
-    const bokehScratchCtx = bokehScratch.getContext("2d");
-
-    function getFoodFilterString() {
-      const k = state.foodGradeStrength / 100;
-      const contrast = (1 + 0.16 * k).toFixed(2);
-      const sat = (1 + 0.30 * k).toFixed(2);
-      const bright = (1 + 0.05 * k).toFixed(2);
-      const sepia = (0.06 * k).toFixed(2);
-      return `contrast(${contrast}) saturate(${sat}) brightness(${bright}) sepia(${sepia})`;
-    }
-
-    function rebuildBokehCache() {
-      if (!state.img || state.bokehBlur <= 0) { blurCacheCanvas = null; return; }
-      const maxDim = 480;
-      const sc = Math.min(1, maxDim / Math.max(state.img.width, state.img.height));
-      const bw = Math.max(2, Math.round(state.img.width * sc));
-      const bh = Math.max(2, Math.round(state.img.height * sc));
-      if (!blurCacheCanvas) blurCacheCanvas = document.createElement("canvas");
-      blurCacheCanvas.width = bw; blurCacheCanvas.height = bh;
-      const bctx = blurCacheCanvas.getContext("2d", { alpha: false });
-      const flt = getFoodFilterString();
-      bctx.filter = flt;
-      bctx.drawImage(state.img, 0, 0, bw, bh);
-      bctx.filter = `${flt} blur(${state.bokehBlur}px)`;
-      bctx.drawImage(state.img, -state.bokehBlur, -state.bokehBlur, bw + state.bokehBlur * 2, bh + state.bokehBlur * 2);
-      bctx.filter = "none";
-    }
-
-    // =========================================================================
-    // F. 4 SENSORY CULINARY FX ENGINE
-    // =========================================================================
-    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-    const easeOutExpo = (x) => (x === 1 ? 1 : 1 - Math.pow(2, -10 * x));
-    const easeOutBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
-
-    function makePuff(size, r, g, b) {
-      const c = document.createElement("canvas"); c.width = c.height = size;
-      const x = c.getContext("2d"), h = size / 2;
-      [[0,0,.64,.38],[-.22,-.1,.46,.28],[.24,-.06,.44,.25],[-.1,.2,.44,.22]].forEach(([dx,dy,rad,a]) => {
-        const cx = h + dx * h, cy = h + dy * h, rr = rad * h;
-        const gr = x.createRadialGradient(cx, cy, 0, cx, cy, rr);
-        gr.addColorStop(0, `rgba(${r},${g},${b},${a})`);
-        gr.addColorStop(0.55, `rgba(${r},${g},${b},${a * 0.45})`);
-        gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
-        x.fillStyle = gr; x.beginPath(); x.arc(cx, cy, rr, 0, 6.28); x.fill();
-      });
-      return c;
-    }
-
-    class CulinaryFX {
-      constructor() {
-        this.steamSprite = makePuff(92, 255, 252, 245);
-        this.mistSprite = makePuff(92, 224, 246, 255);
-        this.anchor = { x: 0.5, y: 0.42 };
-        this.tapPulse = 99;
-        this.reset(2026);
-      }
-      setAnchor(nx, ny) {
-        this.anchor.x = clamp(nx, 0.12, 0.88);
-        this.anchor.y = clamp(ny, 0.14, 0.76);
-        this.tapPulse = 0;
-      }
-      reset(seed = 2026) {
-        const r = createRNG(seed);
-        this.t = 0;
-        this.steams = Array.from({ length: 30 }, () => ({ age: r() * 3.2, life: 2.3 + r() * 1.8, ox: (r() - 0.5) * 0.24, x: 0, y: 0, vy: 0.07 + r() * 0.04, sz: 0.12 + r() * 0.07, phase: r() * 6.28 }));
-        this.sparks = Array.from({ length: 24 }, () => ({ age: r(), life: 0.7 + r() * 0.9, x: (r() - 0.5) * 0.42, y: (r() - 0.5) * 0.16, vx: (r() - 0.5) * 0.14, vy: -(0.09 + r() * 0.17), ph: r() * 6.28 }));
-        this.mists = Array.from({ length: 20 }, () => ({ age: r() * 3, life: 2.5 + r() * 1.6, ox: (r() - 0.5) * 0.28, x: 0, y: 0, vx: (r() < 0.5 ? -1 : 1) * (0.015 + r() * 0.02), vy: 0.04 + r() * 0.03, sz: 0.14 + r() * 0.08 }));
-        this.drops = Array.from({ length: 22 }, () => ({ age: r() * 3, life: 2.4 + r() * 2.0, x: (r() - 0.5) * 0.30, y: (r() - 0.5) * 0.24, r: 2.5 + r() * 3.5, spd: 0.032 + r() * 0.038 }));
-      }
-      update(dt) {
-        const d = Math.min(dt, 0.05); this.t += d;
-        if (this.tapPulse < 1.1) this.tapPulse += d;
-        for (const p of this.steams) {
-          p.age += d; if (p.age >= p.life) { p.age = 0; p.x = 0; p.y = 0; }
-          const u = p.age / p.life; p.y -= p.vy * (1 - u * 0.35) * d; p.x += Math.sin(this.t * 1.8 + p.phase + u * 6) * 0.045 * d;
-        }
-        for (const s of this.sparks) {
-          s.age += d; if (s.age >= s.life) { s.age = 0; s.x = Math.sin(this.t + s.ph) * 0.18; s.y = 0; }
-          s.x += s.vx * d; s.y += s.vy * d;
-        }
-        for (const m of this.mists) {
-          m.age += d; if (m.age >= m.life) { m.age = 0; m.x = 0; m.y = 0; }
-          m.x += m.vx * d; m.y += m.vy * d;
-        }
-        for (const b of this.drops) {
-          b.age += d; if (b.age >= b.life) { b.age = 0; b.y = -0.10; }
-          b.y += b.spd * d;
-        }
-      }
-      render(c, w, h, mode, intensity, isExporting) {
-        const a = this.anchor;
-        // Specular glaze sweep (always active in glaze, subtle in others)
-        const lt = this.t % 2.6;
-        if (lt < 0.9) {
-          const p = lt / 0.9, off = -w * 0.8 + p * w * 1.6;
-          c.save(); c.globalCompositeOperation = "screen";
-          c.translate(w * a.x, h * a.y); c.rotate(-0.55);
-          const sg = c.createLinearGradient(off - 120, 0, off + 120, 0);
-          const al = Math.sin(p * Math.PI) * (mode === "glaze" ? 0.38 : 0.22) * intensity;
-          sg.addColorStop(0, "rgba(255,255,255,0)"); sg.addColorStop(0.5, `rgba(255,255,255,${al})`); sg.addColorStop(1, "rgba(255,255,255,0)");
-          c.fillStyle = sg; c.fillRect(off - 120, -h, 240, h * 2); c.restore();
-        }
-
-        if (mode === "steam" || mode === "sizzle") {
-          c.save(); c.globalCompositeOperation = "screen";
-          const mult = (mode === "sizzle" ? 0.55 : 1.0) * intensity;
-          for (const p of this.steams) {
-            const u = p.age / p.life;
-            let al = u < 0.2 ? u / 0.2 : u > 0.45 ? 1 - (u - 0.45) / 0.55 : 1;
-            al = al * al * 0.36 * mult;
-            if (al <= 0.005) continue;
-            const sz = p.sz * w * (0.7 + u * 1.6);
-            c.globalAlpha = clamp(al, 0, 1);
-            c.drawImage(this.steamSprite, (a.x + p.ox + p.x) * w - sz / 2, (a.y + p.y) * h - sz / 2, sz, sz);
-          }
-          c.restore();
-        }
-
-        if (mode === "sizzle") {
-          c.save(); c.globalCompositeOperation = "lighter";
-          for (const s of this.sparks) {
-            const u = s.age / s.life, al = (u < 0.15 ? u / 0.15 : 1 - u) * clamp(intensity, 0.3, 1);
-            c.fillStyle = `rgba(255,195,70,${al})`;
-            c.beginPath(); c.arc((a.x + s.x) * w, (a.y + s.y) * h, 4.5 * (w / 720) * (1 - u * 0.4), 0, 6.28); c.fill();
-          }
-          c.restore();
-        }
-
-        if (mode === "cold") {
-          c.save(); c.globalCompositeOperation = "screen";
-          for (const m of this.mists) {
-            const u = m.age / m.life, al = (u < 0.2 ? u / 0.2 : 1 - u) * 0.34 * intensity;
-            const sz = m.sz * w * (0.8 + u * 1.1);
-            c.globalAlpha = clamp(al, 0, 1);
-            c.drawImage(this.mistSprite, (a.x + m.ox + m.x) * w - sz / 2, (a.y + m.y) * h - sz / 2, sz, sz);
-          }
-          c.globalCompositeOperation = "source-over";
-          for (const b of this.drops) {
-            const px = (a.x + b.x) * w, py = (a.y + b.y) * h, rad = b.r * (w / 720);
-            c.fillStyle = `rgba(224,242,254,${0.55 * clamp(intensity, 0.4, 1)})`;
-            c.beginPath(); c.arc(px, py, rad, 0, 6.28); c.fill();
-            c.fillStyle = "rgba(255,255,255,0.92)";
-            c.beginPath(); c.arc(px - rad * 0.3, py - rad * 0.3, rad * 0.35, 0, 6.28); c.fill();
-          }
-          c.restore();
-        }
-
-        if (!isExporting && this.tapPulse < 1.0) {
-          const u = this.tapPulse;
-          c.save();
-          c.strokeStyle = `rgba(255,235,59,${1 - u})`; c.lineWidth = 3 * (w / 720);
-          c.beginPath(); c.arc(a.x * w, a.y * h, (14 + u * 44) * (w / 720), 0, 6.28); c.stroke();
-          c.restore();
-        }
-      }
-    }
-    const fx = new CulinaryFX();
-
-    // =========================================================================
-    // G. PRELOADED OFFICIAL OJOL & HALAL INDONESIA SVG ICONS (100% OFFLINE)
-    // =========================================================================
-    const BRAND_SVGS = {
-      gofood: `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#0b0c10"/><circle cx="32" cy="21" r="13.5" fill="#ee2737"/><path d="M26.5 13.5v5.5c0 1.4.8 2.4 2 2.7v6.8h1.8v-6.8c1.2-.3 2-1.3 2-2.7v-5.5h-1.2v4.6h-1.1v-4.6h-1.2v4.6h-1.1v-4.6h-1.2z" fill="#fff"/><path d="M36.8 13.4c-2 0-3.4 1.9-3.4 4.3 0 1.8.8 3.2 2.1 3.8v7h2.6v-7c1.3-.6 2.1-2 2.1-3.8 0-2.4-1.4-4.3-3.4-4.3z" fill="#fff"/><text x="32" y="47.5" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-weight="900" font-size="13.2">gofood</text><circle cx="24" cy="55.2" r="2.1" fill="#00aa5b"/><text x="36.5" y="57.4" text-anchor="middle" fill="#cbd5e1" font-family="Arial,sans-serif" font-weight="700" font-size="6.4">by gojek</text></svg>`,
-      grabfood: `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#fff"/><circle cx="32" cy="23.5" r="16.5" fill="#00b14f"/><path d="M25.5 18.5h13l1.2 12.2c.1 1.1-.8 2.1-1.9 2.1H26.2c-1.1 0-2-1-1.9-2.1l1.2-12.2z" fill="#fff"/><path d="M28.5 18.5v-1.8c0-2 1.6-3.5 3.5-3.5s3.5 1.5 3.5 3.5v1.8" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/><text x="32" y="54" text-anchor="middle" fill="#00b14f" font-family="Arial,sans-serif" font-weight="900" font-size="11">GrabFood</text></svg>`,
-      shopeefood: `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#ee4d2d"/><path d="M12.5 24.5h17l1.3 17.2c.1 1.6-1.1 3-2.7 3H13.9c-1.6 0-2.8-1.4-2.7-3l1.3-17.2z" fill="#fff"/><path d="M16.5 24.5v-2.2c0-2.6 2-4.6 4.5-4.6s4.5 2 4.5 4.6v2.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><text x="45.5" y="30" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-weight="700" font-size="8.2">Shopee</text><text x="45.5" y="42.5" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-weight="900" font-size="12">Food</text></svg>`,
-      halal: `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#fff"/><rect x="1.2" y="1.2" width="61.6" height="61.6" rx="9" fill="none" stroke="#6A1B9A" stroke-width="1.6"/><g fill="none" stroke="#6A1B9A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M32 6.5 L21.5 20.5 C16.5 27.5 16.5 34.5 21.5 38.5 L25 38.5 L25 18.5"/><path d="M29.8 14.5 L29.8 38.5"/><path d="M34.6 10.5 L34.6 38.5"/><path d="M39.4 17.5 L39.4 38.5"/><path d="M34.6 10.5 L42.5 20.5 C47.5 27.5 47.5 34.5 42.5 38.5 L42.5 41.5 C42.5 43.2 41 44.2 39 44.2 L25 44.2 C23 44.2 21.5 43.2 21.5 41.5"/></g><text x="32" y="53.5" text-anchor="middle" fill="#6A1B9A" font-family="Arial,sans-serif" font-weight="900" font-size="9.5">HALAL</text><text x="32" y="60.2" text-anchor="middle" fill="#6A1B9A" font-family="Arial,sans-serif" font-weight="800" font-size="5.2" letter-spacing="0.8">INDONESIA</text></svg>`
-    };
-    const brandImgs = {};
-    Object.keys(BRAND_SVGS).forEach((k) => {
-      const img = new Image();
-      img.onload = () => { brandImgs[k] = img; if (state.tab === "poster") renderPoster(); };
-      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(BRAND_SVGS[k]);
-    });
-
-    function drawHalalSeal(c, w, h, s, isReels) {
-      if (!state.showHalal) return;
-      const sz = 76 * s, x = w * 0.78 - sz / 2, y = (isReels ? h * 0.175 : h * 0.115) - sz / 2;
-      c.save();
-      c.shadowColor = "rgba(0,0,0,0.42)"; c.shadowBlur = 14 * s; c.shadowOffsetY = 5 * s;
-      drawRoundRect(c, x, y, sz, sz, 13 * s); c.fillStyle = "#ffffff"; c.fill();
-      c.shadowBlur = 0; c.shadowOffsetY = 0;
-      if (brandImgs.halal) {
-        c.save(); drawRoundRect(c, x, y, sz, sz, 13 * s); c.clip();
-        c.drawImage(brandImgs.halal, x, y, sz, sz); c.restore();
-      }
-      c.restore();
-    }
-
-    function drawOjolBadges(c, w, y, s, t, isReels, styleMode) {
-      const meta = {
-        gofood:     { label: "GoFood",     solid: "#00AA5B", dark: "rgba(4,52,34,0.9)",  brd: "#00AA5B", txt: "#22C55E" },
-        grabfood:   { label: "GrabFood",   solid: "#00B14F", dark: "rgba(4,54,34,0.9)",  brd: "#00B14F", txt: "#22C55E" },
-        shopeefood: { label: "ShopeeFood", solid: "#EE4D2D", dark: "rgba(68,22,18,0.92)", brd: "#EE4D2D", txt: "#FB923C" }
-      };
-      const keys = state.ojols.filter((k) => Boolean(meta[k]));
-      if (!keys.length) return;
-      const gap = 10 * s, bw = Math.min(194 * s, (w * 0.84 - gap * (keys.length - 1)) / keys.length), bh = 46 * s, isz = 32 * s;
-      const startX = (w - (keys.length * bw + (keys.length - 1) * gap)) / 2;
-      keys.forEach((k, idx) => {
-        const m = meta[k], cx = startX + idx * (bw + gap) + bw / 2;
-        const pulse = isReels ? 1 + Math.max(0, Math.sin(t * 4 - idx * 0.85)) * 0.045 : 1;
-        c.save(); c.translate(cx, y); c.scale(pulse, pulse);
-        drawRoundRect(c, -bw / 2, -bh / 2, bw, bh, 12 * s);
-        c.fillStyle = styleMode === "kafe" ? m.solid : m.dark; c.fill();
-        c.strokeStyle = styleMode === "kafe" ? "rgba(255,255,255,0.45)" : m.brd; c.lineWidth = 2 * s; c.stroke();
-        if (brandImgs[k]) {
-          c.save(); drawRoundRect(c, -bw / 2 + 7 * s, -isz / 2, isz, isz, 6 * s); c.clip();
-          c.drawImage(brandImgs[k], -bw / 2 + 7 * s, -isz / 2, isz, isz); c.restore();
-        }
-        c.font = `800 ${Math.round(17 * s)}px Poppins, sans-serif`;
-        c.fillStyle = styleMode === "kafe" ? "#ffffff" : m.txt;
-        c.textAlign = "left"; c.textBaseline = "middle";
-        c.fillText(m.label, -bw / 2 + 7 * s + isz + 7 * s, 1 * s, bw - isz - 20 * s);
-        c.restore();
-      });
-    }
-
-    // =========================================================================
-    // H. MAIN 60 FPS CANVAS RENDERER
-    // =========================================================================
-    function drawScene(c, w, h, timeSec, { isReels = true, isExporting = false } = {}) {
-      c.fillStyle = "#0B0C10"; c.fillRect(0, 0, w, h);
-      const s = w / 720;
-
-      if (!isExporting && state.compareRaw && state.img) {
-        const ir = state.img.width / state.img.height, cr = w / h;
-        const dw = ir > cr ? h * ir : w, dh = ir > cr ? h : w / ir;
-        c.drawImage(state.img, (w - dw) / 2, (h - dh) * 0.45, dw, dh);
-        drawRoundRect(c, w * 0.22, h * 0.06, w * 0.56, 44 * s, 999);
-        c.fillStyle = "rgba(15,23,42,0.85)"; c.fill();
-        c.fillStyle = "#FFEB3B"; c.font = `800 ${Math.round(19 * s)}px Poppins, sans-serif`;
-        c.textAlign = "center"; c.textBaseline = "middle";
-        c.fillText("👁️ FOTO ASLI (SEBELUM EDIT)", w / 2, h * 0.06 + 22 * s);
-        return;
-      }
-
-      const isSplit = state.layout === "split";
-      if (state.img) {
-        let zoom = 1.03;
-        if (isReels) {
-          if (state.cameraMode === "whipZoom") zoom = timeSec < 0.7 ? 1.42 - easeOutExpo(timeSec / 0.7) * 0.39 : 1.03 + ((timeSec - 0.7) / 6.3) * 0.09;
-          else if (state.cameraMode === "pushIn") zoom = 1.0 + (timeSec / 7) * 0.12;
-        }
-        const ir = state.img.width / state.img.height, cr = w / h;
-        const dw = ir > cr ? h * zoom * ir : w * zoom, dh = ir > cr ? h * zoom : (w * zoom) / ir;
-        const dx = (w - dw) / 2, dy = (h - dh) * (isSplit ? 0.28 : 0.45);
-
-        c.save(); c.filter = getFoodFilterString(); c.drawImage(state.img, dx, dy, dw, dh); c.restore();
-
-        if (state.bokehBlur > 0 && blurCacheCanvas) {
-          const sw = Math.round(w / 2), sh = Math.round(h / 2);
-          if (bokehScratch.width !== sw || bokehScratch.height !== sh) { bokehScratch.width = sw; bokehScratch.height = sh; }
-          bokehScratchCtx.globalCompositeOperation = "source-over"; bokehScratchCtx.clearRect(0, 0, sw, sh);
-          bokehScratchCtx.drawImage(blurCacheCanvas, dx / 2, dy / 2, dw / 2, dh / 2);
-          bokehScratchCtx.globalCompositeOperation = "destination-out";
-          const hole = bokehScratchCtx.createRadialGradient(fx.anchor.x * sw, fx.anchor.y * sh, sw * 0.18, fx.anchor.x * sw, fx.anchor.y * sh, sw * 0.56);
-          hole.addColorStop(0, "rgba(0,0,0,1)"); hole.addColorStop(0.55, "rgba(0,0,0,0.85)"); hole.addColorStop(1, "rgba(0,0,0,0)");
-          bokehScratchCtx.fillStyle = hole; bokehScratchCtx.fillRect(0, 0, sw, sh);
-          c.drawImage(bokehScratch, 0, 0, w, h);
-        }
-      }
-
-      const rad = c.createRadialGradient(w * fx.anchor.x, h * fx.anchor.y, w * 0.18, w * 0.5, h * 0.46, h * 0.72);
-      rad.addColorStop(0, "rgba(0,0,0,0)"); rad.addColorStop(1, "rgba(0,0,0,0.42)");
-      c.fillStyle = rad; c.fillRect(0, 0, w, h);
-
-      if (!isSplit && state.layout !== "kafe") {
-        const bg = c.createLinearGradient(0, h * 0.50, 0, h);
-        bg.addColorStop(0, "rgba(8,10,16,0)"); bg.addColorStop(0.45, "rgba(8,10,16,0.78)"); bg.addColorStop(1, "rgba(8,10,16,0.96)");
-        c.fillStyle = bg; c.fillRect(0, h * 0.50, w, h * 0.50);
-      }
-
-      if (isReels) fx.render(c, w, h, state.fxMode, state.fxIntensity, isExporting);
-
-      drawHalalSeal(c, w, h, s, isReels);
-
-      const hitT = 1.45;
-      const oldA = isReels ? clamp((timeSec - 0.6) / 0.3, 0, 1) : 1;
-      const slashP = isReels ? clamp((timeSec - 0.9) / 0.25, 0, 1) : 1;
-      const promoP = isReels ? clamp((timeSec - hitT) / 0.35, 0, 1) : 1;
-      const promoSc = isReels ? (promoP < 1 ? easeOutBack(promoP) : 1 + Math.sin((timeSec - hitT) * 4.5) * 0.025) : 1;
-      const showPromo = !isReels || timeSec >= hitT - 0.05;
-
-      c.textAlign = "center"; c.textBaseline = "middle";
-
-      if (state.layout === "sultan") {
-        const padX = w * 0.055, topY = isReels ? h * 0.105 : h * 0.045, botY = isReels ? h * 0.855 : h * 0.955;
-        c.strokeStyle = "rgba(250,204,21,0.6)"; c.lineWidth = 2.5 * s;
-        drawRoundRect(c, padX, topY, w - padX * 2, botY - topY, 16 * s); c.stroke();
-        if (state.badgeTop.trim()) {
-          c.font = `700 ${Math.round(20 * s)}px Inter, sans-serif`;
-          const tw = Math.min(w * 0.8, c.measureText(state.badgeTop.toUpperCase()).width + 40 * s);
-          drawRoundRect(c, (w - tw) / 2, topY - 19 * s, tw, 38 * s, 999);
-          c.fillStyle = "#11131a"; c.fill(); c.strokeStyle = "#facc15"; c.lineWidth = 2 * s; c.stroke();
-          c.fillStyle = "#fde047"; c.fillText(state.badgeTop.toUpperCase(), w / 2, topY, tw - 18 * s);
-        }
-        c.font = `800 ${Math.round(42 * s)}px "Playfair Display", Georgia, serif`; c.fillStyle = "#fef3c7";
-        c.fillText(state.menuName, w / 2, isReels ? h * 0.595 : h * 0.625, w * 0.82);
-        c.font = `500 ${Math.round(20 * s)}px Inter, sans-serif`; c.fillStyle = "#fde68a";
-        c.fillText(state.subcopy, w / 2, (isReels ? h * 0.595 : h * 0.625) + 40 * s, w * 0.80);
-        const oldY = isReels ? h * 0.67 : h * 0.715;
-        if (state.oldPrice.trim()) {
-          c.save(); c.globalAlpha = oldA; c.font = `600 ${Math.round(25 * s)}px Inter, sans-serif`; c.fillStyle = "#94a3b8";
-          c.fillText(state.oldPrice, w / 2, oldY);
-          if (slashP > 0) { const ow = c.measureText(state.oldPrice).width + 16 * s; c.strokeStyle = "#facc15"; c.lineWidth = 3.5 * s; c.beginPath(); c.moveTo(w / 2 - ow / 2, oldY + 7 * s); c.lineTo(w / 2 - ow / 2 + ow * slashP, oldY - 7 * s); c.stroke(); }
-          c.restore();
-        }
-        if (state.promoPrice.trim() && showPromo) {
-          c.save(); c.translate(w / 2, isReels ? h * 0.732 : h * 0.79); c.scale(promoSc, promoSc);
-          drawRoundRect(c, -185 * s, -38 * s, 370 * s, 76 * s, 12 * s); c.fillStyle = "#facc15"; c.fill();
-          c.font = `900 ${Math.round(44 * s)}px Poppins, sans-serif`; c.fillStyle = "#0b0c10"; c.fillText(state.promoPrice, 0, 2 * s, 340 * s); c.restore();
-        }
-        drawOjolBadges(c, w, isReels ? h * 0.798 : h * 0.872, s, timeSec, isReels, "sultan");
-        c.font = `600 ${Math.round(19 * s)}px Inter, sans-serif`; c.fillStyle = "#fef3c7";
-        c.fillText(state.cta, w / 2, isReels ? h * 0.835 : h * 0.928, w * 0.82);
-      } else if (state.layout === "kafe") {
-        if (state.badgeTop.trim()) {
-          c.font = `800 ${Math.round(20 * s)}px Poppins, sans-serif`;
-          const tw = Math.min(w * 0.84, c.measureText(state.badgeTop.toUpperCase()).width + 38 * s), by = isReels ? h * 0.11 : h * 0.05;
-          drawRoundRect(c, (w - tw) / 2, by, tw, 42 * s, 999); c.fillStyle = "rgba(255,255,255,0.92)"; c.fill();
-          c.fillStyle = "#0f172a"; c.fillText(state.badgeTop.toUpperCase(), w / 2, by + 22 * s, tw - 20 * s);
-        }
-        const cx = w * 0.06, cw = w * 0.88, cy = isReels ? h * 0.56 : h * 0.58, ch = isReels ? h * 0.295 : h * 0.375;
-        drawRoundRect(c, cx, cy, cw, ch, 26 * s); c.fillStyle = "rgba(255,255,255,0.92)"; c.fill();
-        c.font = `900 ${Math.round(36 * s)}px Poppins, sans-serif`; c.fillStyle = "#0f172a"; c.fillText(state.menuName, w / 2, cy + ch * 0.16, cw - 32 * s);
-        c.font = `600 ${Math.round(18 * s)}px Inter, sans-serif`; c.fillStyle = "#475569"; c.fillText(state.subcopy, w / 2, cy + ch * 0.29, cw - 36 * s);
-        const oldY = cy + ch * 0.43;
-        if (state.oldPrice.trim()) {
-          c.save(); c.globalAlpha = oldA; c.font = `700 ${Math.round(24 * s)}px Inter, sans-serif`; c.fillStyle = "#64748b";
-          c.fillText(state.oldPrice, w / 2, oldY);
-          if (slashP > 0) { const ow = c.measureText(state.oldPrice).width + 14 * s; c.strokeStyle = "#ee1d23"; c.lineWidth = 4 * s; c.beginPath(); c.moveTo(w / 2 - ow / 2, oldY + 6 * s); c.lineTo(w / 2 - ow / 2 + ow * slashP, oldY - 6 * s); c.stroke(); }
-          c.restore();
-        }
-        if (state.promoPrice.trim() && showPromo) {
-          c.save(); c.translate(w / 2, cy + ch * 0.61); c.scale(promoSc, promoSc);
-          drawRoundRect(c, -175 * s, -34 * s, 350 * s, 68 * s, 16 * s); c.fillStyle = "#ee1d23"; c.fill();
-          c.font = `900 ${Math.round(42 * s)}px Poppins, sans-serif`; c.fillStyle = "#ffffff"; c.fillText(state.promoPrice, 0, 2 * s, 320 * s); c.restore();
-        }
-        drawOjolBadges(c, w, cy + ch * 0.81, s, timeSec, isReels, "kafe");
-        c.font = `700 ${Math.round(18 * s)}px Inter, sans-serif`; c.fillStyle = "#0f172a"; c.fillText(state.cta, w / 2, cy + ch * 0.93, cw - 32 * s);
-      } else if (state.layout === "split") {
-        if (state.badgeTop.trim()) {
-          c.font = `900 ${Math.round(20 * s)}px Poppins, sans-serif`;
-          const tw = Math.min(w * 0.84, c.measureText(state.badgeTop.toUpperCase()).width + 38 * s), by = isReels ? h * 0.11 : h * 0.048;
-          drawRoundRect(c, (w - tw) / 2, by, tw, 42 * s, 999); c.fillStyle = "#ffeb3b"; c.fill();
-          c.fillStyle = "#111"; c.fillText(state.badgeTop.toUpperCase(), w / 2, by + 22 * s, tw - 18 * s);
-        }
-        const sy = isReels ? h * 0.56 : h * 0.57, zh = (isReels ? h * 0.855 : h * 0.96) - sy;
-        drawRoundRect(c, 0, sy, w, h - sy + 30 * s, 34 * s); c.fillStyle = "#11131b"; c.fill(); c.strokeStyle = "#ee1d23"; c.lineWidth = 4 * s; c.stroke();
-        c.font = `900 ${Math.round(38 * s)}px Poppins, sans-serif`; c.fillStyle = "#ffffff"; c.fillText(state.menuName, w / 2, sy + zh * 0.16, w * 0.86);
-        c.font = `600 ${Math.round(18 * s)}px Inter, sans-serif`; c.fillStyle = "#94a3b8"; c.fillText(state.subcopy, w / 2, sy + zh * 0.29, w * 0.84);
-        const ry = sy + zh * 0.51;
-        if (state.oldPrice.trim()) {
-          c.save(); c.globalAlpha = oldA; c.font = `700 ${Math.round(27 * s)}px Inter, sans-serif`; c.fillStyle = "#cbd5e1";
-          c.fillText(state.oldPrice, w * 0.25, ry);
-          if (slashP > 0) { const ow = c.measureText(state.oldPrice).width + 14 * s; c.strokeStyle = "#ef4444"; c.lineWidth = 5 * s; c.beginPath(); c.moveTo(w * 0.25 - ow / 2, ry + 8 * s); c.lineTo(w * 0.25 - ow / 2 + ow * slashP, ry - 8 * s); c.stroke(); }
-          c.restore();
-        }
-        if (state.promoPrice.trim() && showPromo) {
-          c.save(); c.translate(w * 0.64, ry); c.scale(promoSc, promoSc);
-          drawRoundRect(c, -162 * s, -36 * s, 324 * s, 72 * s, 16 * s); c.fillStyle = "#ffeb3b"; c.fill();
-          c.font = `900 ${Math.round(42 * s)}px Poppins, sans-serif`; c.fillStyle = "#111"; c.fillText(state.promoPrice, 0, 2 * s, 295 * s); c.restore();
-        }
-        drawOjolBadges(c, w, sy + zh * 0.77, s, timeSec, isReels, "normal");
-        c.font = `700 ${Math.round(18 * s)}px Inter, sans-serif`; c.fillStyle = "#fef08a"; c.fillText(state.cta, w / 2, sy + zh * 0.92, w * 0.86);
-      } else {
-        if (state.badgeTop.trim()) {
-          c.font = `900 ${Math.round(22 * s)}px Poppins, sans-serif`;
-          const tw = Math.min(w * 0.86, c.measureText(state.badgeTop.toUpperCase()).width + 40 * s), by = isReels ? h * 0.11 : h * 0.055;
-          drawRoundRect(c, (w - tw) / 2, by, tw, 44 * s, 999); c.fillStyle = "#ee1d23"; c.fill();
-          c.fillStyle = "#ffffff"; c.fillText(state.badgeTop.toUpperCase(), w / 2, by + 23 * s, tw - 22 * s);
-        }
-        const ty = isReels ? h * 0.595 : h * 0.62;
-        c.font = `900 ${Math.round(41 * s)}px Poppins, sans-serif`; c.fillStyle = "#ffffff";
-        c.shadowColor = "rgba(0,0,0,0.85)"; c.shadowBlur = 14 * s; c.fillText(state.menuName, w / 2, ty, w * 0.86); c.shadowBlur = 0;
-        c.font = `600 ${Math.round(20 * s)}px Inter, sans-serif`; c.fillStyle = "#e2e8f0"; c.fillText(state.subcopy, w / 2, ty + 40 * s, w * 0.84);
-        const oldY = isReels ? h * 0.672 : h * 0.715;
-        if (state.oldPrice.trim()) {
-          c.save(); c.globalAlpha = oldA; c.font = `700 ${Math.round(26 * s)}px Inter, sans-serif`; c.fillStyle = "#cbd5e1";
-          c.fillText(state.oldPrice, w / 2, oldY);
-          if (slashP > 0) { const ow = c.measureText(state.oldPrice).width + 18 * s; c.strokeStyle = "#ef4444"; c.lineWidth = 5 * s; c.beginPath(); c.moveTo(w / 2 - ow / 2, oldY + 8 * s); c.lineTo(w / 2 - ow / 2 + ow * slashP, oldY - 8 * s); c.stroke(); }
-          c.restore();
-        }
-        if (state.promoPrice.trim() && showPromo) {
-          c.save(); c.translate(w / 2, isReels ? h * 0.735 : h * 0.79); c.scale(promoSc, promoSc);
-          drawRoundRect(c, -190 * s, -40 * s, 380 * s, 80 * s, 18 * s); c.fillStyle = "#ffeb3b"; c.fill(); c.strokeStyle = "#ee1d23"; c.lineWidth = 4 * s; c.stroke();
-          c.font = `900 ${Math.round(48 * s)}px Poppins, sans-serif`; c.fillStyle = "#111"; c.fillText(state.promoPrice, 0, 2 * s, 350 * s); c.restore();
-        }
-        drawOjolBadges(c, w, isReels ? h * 0.802 : h * 0.875, s, timeSec, isReels, "normal");
-        c.font = `700 ${Math.round(19 * s)}px Inter, sans-serif`; c.fillStyle = "#fef08a"; c.fillText(state.cta, w / 2, isReels ? h * 0.842 : h * 0.94, w * 0.86);
-      }
-
-      if (!state.vip) {
-        c.font = `800 ${Math.round(16 * s)}px Inter, sans-serif`; c.fillStyle = "rgba(255,255,255,0.48)";
-        c.fillText("WARUNGADS STUDIO PRO v7.3 • MODE TRIAL", w / 2, h - 22 * s);
-      }
-
-      if (!isExporting && state.showSafeZone) {
-        c.save(); c.fillStyle = "rgba(239,68,68,0.22)";
-        if (isReels) {
-          c.fillRect(0, 0, w, h * 0.10); c.fillRect(0, h * 0.86, w, h * 0.14); c.fillRect(w * 0.85, h * 0.45, w * 0.15, h * 0.41);
-          c.strokeStyle = "rgba(250,204,21,0.92)"; c.setLineDash([8 * s, 6 * s]); c.lineWidth = 2.5 * s;
-          c.strokeRect(w * 0.06, h * 0.10, w * 0.79, h * 0.76);
-        } else {
-          c.strokeStyle = "rgba(250,204,21,0.92)"; c.setLineDash([8 * s, 6 * s]); c.lineWidth = 2.5 * s;
-          c.strokeRect(w * 0.05, h * 0.05, w * 0.90, h * 0.90);
-        }
-        c.restore();
-      }
-    }
-
-    // =========================================================================
-    // I. TRIAL LOCKOUT, VIP MODAL & LOG OUT
-    // =========================================================================
-    let trialTimerId = null;
-
-    function getTrialRemainingSec() {
-      if (state.vip) return TRIAL_DURATION_SEC;
-      return Math.max(0, TRIAL_DURATION_SEC - Math.floor((Date.now() - state.trialStartTs) / 1000));
-    }
-    function fmtMMSS(sec) {
-      return `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
-    }
-    function isTrialDownloadLocked() {
-      return !state.vip && state.trialDownloadsUsed >= MAX_TRIAL_DOWNLOADS;
-    }
-
-    function openVipModal(hardLock = false) {
-      state.isHardLocked = Boolean(hardLock && !state.vip);
-      $("licenseMsg").textContent = "";
-      if (state.vip) {
-        $("btnCloseModal").classList.remove("hidden");
-        $("vipModalTitle").textContent = "👑 Akun VIP Aktif";
-        $("vipAccountName").textContent = state.vip.buyerName || "Member VIP";
-        $("vipAccountCode").textContent = state.vip.code || "-";
-        $("vipAccountPanel").classList.remove("hidden");
-        $("vipActivationPanel").classList.add("hidden");
-      } else {
-        $("vipAccountPanel").classList.add("hidden");
-        $("vipActivationPanel").classList.remove("hidden");
-        $("btnCloseModal").classList.toggle("hidden", state.isHardLocked);
-        $("vipModalTitle").textContent = state.isHardLocked ? "⏰ Waktu Uji Coba (3 Menit) Habis!" : "🔐 Aktivasi Lisensi VIP Pro";
-      }
-      $("vipModal").classList.remove("hidden");
-    }
-
-    function closeVipModal() {
-      if (state.isHardLocked && !state.vip) return;
-      $("vipModal").classList.add("hidden");
-    }
-
-    function applyHardTimeoutLockout() {
-      if (state.vip) return;
-      closeLiveCameraModal();
-      state.trialExpired = true; state.isPlaying = false;
-      $("btnPlayPause").textContent = "▶️ Play";
-      $("appMainWrap").classList.add("workspace-hard-locked");
-      openVipModal(true);
-    }
-
-    function syncTrialUI() {
-      const pill = $("btnVipStatus"), outTop = $("btnLogoutTop"), banner = $("trialUrgencyBanner");
-      const btnReels = $("btnExportReels"), btnPoster = $("btnExportPoster");
-
-      if (state.vip) {
-        pill.className = "vip-pill vip-active";
-        pill.textContent = `👑 VIP: ${state.vip.buyerName}`;
-        outTop.classList.remove("hidden");
-        banner.classList.add("hidden");
-        btnReels.classList.remove("btn-download-locked");
-        btnReels.innerHTML = `<span>⬇️</span><span>Export &amp; Unduh Video Reels MP4 HD (7 dtk)</span>`;
-        btnPoster.classList.remove("btn-download-locked");
-        btnPoster.innerHTML = `<span>⬇️</span><span>Unduh Poster PNG HD</span>`;
-        return;
-      }
-
-      outTop.classList.add("hidden");
-      const rem = getTrialRemainingSec(), mmss = fmtMMSS(rem);
-      const dlLeft = Math.max(0, MAX_TRIAL_DOWNLOADS - state.trialDownloadsUsed);
-      const dlLocked = isTrialDownloadLocked();
-
-      pill.textContent = rem <= 0 ? "⏰ Trial Habis • VIP" : `⏳ Trial: ${mmss} • Unduh ${dlLeft}/${MAX_TRIAL_DOWNLOADS}`;
-      pill.className = rem <= 30 ? "vip-pill trial-blink" : "vip-pill";
-
-      banner.classList.remove("hidden");
-      banner.classList.toggle("is-urgent", rem <= 30);
-      $("trialUrgencyText").innerHTML = dlLocked
-        ? `🔒 Mode Trial: Sisa waktu <strong class="tabular-nums">${mmss}</strong> • Batas 1× unduh habis. Upgrade VIP untuk unlimited.`
-        : `⏳ Mode Trial: Sisa waktu <strong class="tabular-nums">${mmss}</strong> • Batas 1× unduh (Poster/Video) ber-watermark.`;
-
-      if (dlLocked) {
-        const lbl = `🔒 Batas Unduh Trial (${MAX_TRIAL_DOWNLOADS}×) Habis — Aktivasi VIP`;
-        btnReels.classList.add("btn-download-locked"); btnReels.innerHTML = `<span>${lbl}</span>`;
-        btnPoster.classList.add("btn-download-locked"); btnPoster.innerHTML = `<span>${lbl}</span>`;
-      } else {
-        btnReels.classList.remove("btn-download-locked");
-        btnReels.innerHTML = `<span>⬇️</span><span>Export &amp; Unduh Video Reels MP4 HD (7 dtk)</span>`;
-        btnPoster.classList.remove("btn-download-locked");
-        btnPoster.innerHTML = `<span>⬇️</span><span>Unduh Poster PNG HD</span>`;
-      }
-
-      if (rem <= 0 && !state.isHardLocked) applyHardTimeoutLockout();
-    }
-
-    function startTrialTimer() {
-      if (trialTimerId) clearInterval(trialTimerId);
-      syncTrialUI();
-      if (state.vip) return;
-      trialTimerId = setInterval(() => {
-        if (state.vip) { clearInterval(trialTimerId); return; }
-        syncTrialUI();
-      }, 1000);
-    }
-
-    function canDownloadOrPrompt() {
+// ... existing code ... -->
+    function canDownloadOrPrompt(currentHash = null) {
       if (state.vip) return true;
       if (getTrialRemainingSec() <= 0) { applyHardTimeoutLockout(); return false; }
+      if (currentHash && state.trialConsumedHashes.has(currentHash)) return true;
       if (isTrialDownloadLocked()) { openVipModal(false); showToast("🔒 Batas unduh Trial (1×) habis. Aktivasi VIP untuk unlimited!"); return false; }
       return true;
     }
 
-    function recordTrialDownload() {
+    function recordTrialDownload(currentHash = null) {
       if (state.vip) return;
+      if (currentHash && state.trialConsumedHashes.has(currentHash)) return;
+      if (currentHash) state.trialConsumedHashes.add(currentHash);
       state.trialDownloadsUsed += 1;
       lsSet(LS_TRIAL_DL, state.trialDownloadsUsed);
       ckSet(LS_TRIAL_DL, state.trialDownloadsUsed);
@@ -2327,64 +1574,21 @@
       $("vipModal").classList.add("hidden");
       $("inLicenseCode").value = "";
       startTrialTimer();
+      syncExportShareButtons();
       if (state.tab === "poster") renderPoster();
       showToast("Anda telah keluar dari akun VIP.");
     }
 
     // =========================================================================
     // J. LIVE AI CAMERA CONTROLLER
-    // =========================================================================
-    const camState = { stream: null, facingMode: "environment", torchOn: false, timerOn: false, showGuide: true, cdId: null, counting: false };
-
-    function stopCamera() {
-      if (camState.cdId) { clearInterval(camState.cdId); camState.cdId = null; }
-      camState.counting = false;
-      $("camCountdownOverlay").classList.add("hidden");
-      if (camState.stream) { try { camState.stream.getTracks().forEach((t) => t.stop()); } catch (_) {} camState.stream = null; }
-      $("camVideo").srcObject = null;
-      camState.torchOn = false; $("btnCamTorch").textContent = "⚡ Flash: OFF"; $("btnCamTorch").classList.remove("is-active");
-    }
-
-    async function startLiveCamera() {
-      stopCamera();
-      const v = $("camVideo"), err = $("camErrorOverlay");
-      err.classList.add("hidden");
-      v.classList.toggle("cam-mirrored", camState.facingMode === "user");
-      v.style.filter = getFoodFilterString();
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { err.classList.remove("hidden"); return; }
-      try {
-        let s = null;
-        try { s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: camState.facingMode }, width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false }); }
-        catch (_) { s = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); }
-        if ($("cameraModal").classList.contains("hidden")) { s.getTracks().forEach((t) => t.stop()); return; }
-        camState.stream = s; v.srcObject = s; await v.play().catch(() => {});
-      } catch (_) { err.classList.remove("hidden"); }
-    }
-
-    function openLiveCameraModal() {
-      if (state.trialExpired && !state.vip) { applyHardTimeoutLockout(); return; }
-      $("cameraModal").classList.remove("hidden");
-      startLiveCamera();
-    }
-    function closeLiveCameraModal() { stopCamera(); $("cameraModal").classList.add("hidden"); }
-    function triggerNativeCam() { closeLiveCameraModal(); const el = $("cameraNativeInput"); el.value = ""; el.click(); }
-
-    function captureLiveFrame() {
-      const v = $("camVideo");
-      if (!v.videoWidth) { triggerNativeCam(); return; }
-      $("camFlashOverlay").classList.add("flash-on");
-      setTimeout(() => $("camFlashOverlay").classList.remove("flash-on"), 150);
-      const off = document.createElement("canvas"); off.width = v.videoWidth; off.height = v.videoHeight;
-      const octx = off.getContext("2d", { alpha: false });
-      if (camState.facingMode === "user") { octx.translate(off.width, 0); octx.scale(-1, 1); }
-      octx.drawImage(v, 0, 0);
-      const img = new Image();
+// ... existing code ... -->
       img.onload = () => {
         state.activeSample = "custom"; state.img = img;
+        state.photoId = `cam:${Date.now()}`;
         document.querySelectorAll("#sampleGalleryGrid button").forEach((b) => b.classList.remove("active"));
         setSourceStatus(true, "📸 Foto Kamera AI");
         rebuildBokehCache(); closeLiveCameraModal();
+        syncExportShareButtons();
         if (state.tab === "poster") renderPoster(); else reelsClock = 0;
         showToast("📸 Foto berhasil dijepret & dipoles otomatis!");
       };
@@ -2398,9 +1602,11 @@
         const img = new Image();
         img.onload = () => {
           state.activeSample = "custom"; state.img = img;
+          state.photoId = `upload:${file.name}:${file.size}:${Date.now()}`;
           document.querySelectorAll("#sampleGalleryGrid button").forEach((b) => b.classList.remove("active"));
           setSourceStatus(true, isCam ? "📸 Foto Kamera HP" : "🖼️ Foto Galeri Asli");
           rebuildBokehCache();
+          syncExportShareButtons();
           if (state.tab === "poster") renderPoster(); else reelsClock = 0;
           showToast(isCam ? "📸 Foto kamera berhasil dimuat!" : "🖼️ Foto galeri berhasil dimuat!");
         };
@@ -2410,39 +1616,9 @@
     }
 
     // =========================================================================
-    // K. WEB AUDIO SFX + EXPORT (DOWNLOAD & SHARE)
+    // K. WEB AUDIO SFX + UNIFIED EXPORT-SHARE CACHE ENGINE
     // =========================================================================
-    async function renderSFXBuffer(durSec, preset, hitTime = 1.45) {
-      if (preset === "mute" || typeof OfflineAudioContext === "undefined") return null;
-      const sr = 48000, ac = new OfflineAudioContext(2, Math.ceil(durSec * sr), sr);
-      const makeNoise = (d) => {
-        const b = ac.createBuffer(2, Math.floor(sr * d), sr);
-        for (let ch = 0; ch < 2; ch++) { const arr = b.getChannelData(ch); for (let i = 0; i < arr.length; i++) arr[i] = Math.random() * 2 - 1; }
-        return b;
-      };
-      const slam = (st) => {
-        const osc = ac.createOscillator(), g = ac.createGain();
-        osc.type = "triangle"; osc.frequency.setValueAtTime(160, st); osc.frequency.exponentialRampToValueAtTime(42, st + 0.22);
-        g.gain.setValueAtTime(0.001, st); g.gain.linearRampToValueAtTime(0.55, st + 0.01); g.gain.exponentialRampToValueAtTime(0.001, st + 0.28);
-        osc.connect(g).connect(ac.destination); osc.start(st); osc.stop(st + 0.3);
-      };
-      if (preset === "sizzle") {
-        const src = ac.createBufferSource(); src.buffer = makeNoise(Math.min(2.4, durSec - 0.1));
-        const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 3000;
-        const g = ac.createGain(); g.gain.setValueAtTime(0.001, 0.05); g.gain.exponentialRampToValueAtTime(0.26, 0.2); g.gain.exponentialRampToValueAtTime(0.001, Math.min(2.4, durSec - 0.1));
-        src.connect(hp).connect(g).connect(ac.destination); src.start(0.05);
-      } else if (preset === "ice") {
-        [0.1, 0.26, 0.44].forEach((st, idx) => {
-          const osc = ac.createOscillator(), g = ac.createGain();
-          osc.type = "sine"; osc.frequency.setValueAtTime(2400 + idx * 320, st);
-          g.gain.setValueAtTime(0.001, st); g.gain.linearRampToValueAtTime(0.20, st + 0.006); g.gain.exponentialRampToValueAtTime(0.001, st + 0.22);
-          osc.connect(g).connect(ac.destination); osc.start(st); osc.stop(st + 0.24);
-        });
-      }
-      slam(hitTime);
-      return await ac.startRendering();
-    }
-
+// ... existing code ... -->
     let sfxCtx = null;
     async function testSFX() {
       if (state.audioPreset === "mute") { showToast("🔇 Mode Tanpa Suara dipilih."); return; }
@@ -2458,292 +1634,409 @@
       } catch (_) { showToast("Gagal memutar audio preview."); }
     }
 
-    async function deliverBlob(blob, filename, mime, preferShare) {
-      if (preferShare) {
-        try {
-          const file = new File([blob], filename, { type: mime });
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: "WarungAds Studio Pro v7.3" });
-            return;
-          }
-        } catch (_) {}
+    function getDesignHash(modeOverride = null) {
+      const mode = modeOverride || (state.tab === "poster" ? "poster" : "reels");
+      return JSON.stringify([
+        state.photoId,
+        mode,
+        mode === "poster" ? state.posterRatio : "9:16",
+        state.layout,
+        mode === "reels" ? state.fxMode : "",
+        mode === "reels" ? state.fxIntensity : 0,
+        state.bokehBlur,
+        state.foodGradeStrength,
+        Number(fx.anchor.x.toFixed(3)),
+        Number(fx.anchor.y.toFixed(3)),
+        mode === "reels" ? state.cameraMode : "",
+        mode === "reels" ? state.audioPreset : "",
+        state.badgeTop,
+        state.menuName,
+        state.subcopy,
+        state.oldPrice,
+        state.promoPrice,
+        state.cta,
+        [...state.ojols].sort().join(","),
+        state.showHalal,
+        Boolean(state.vip)
+      ]);
+    }
+
+    function setShareBtnReady(btn, text, withPulse = false) {
+      btn.classList.add("btn-share-ready");
+      btn.classList.toggle("pulse", Boolean(withPulse));
+      btn.innerHTML = `<span>${text}</span>`;
+    }
+
+    function resetShareBtn(btn, isReels) {
+      btn.classList.remove("btn-share-ready", "pulse");
+      btn.innerHTML = isReels
+        ? `<span>📤</span><span>Bagikan Video (WA/Reels)</span>`
+        : `<span>📤</span><span>Bagikan Poster</span>`;
+    }
+
+    function syncExportShareButtons() {
+      const reelsHash = getDesignHash("reels");
+      const posterHash = getDesignHash("poster");
+      const btnShareR = $("btnShareReels");
+      const btnShareP = $("btnSharePoster");
+
+      if (state.lastVideoFile && state.lastVideoHash === reelsHash) {
+        setShareBtnReady(btnShareR, "✅ Video Siap! Bagikan ke WA/Reels 📤", false);
+      } else {
+        resetShareBtn(btnShareR, true);
       }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href = url; a.download = filename;
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+
+      if (state.lastPosterFile && state.lastPosterHash === posterHash) {
+        setShareBtnReady(btnShareP, "✅ Poster Siap! Bagikan ke WA/IG 📤", false);
+      } else {
+        resetShareBtn(btnShareP, false);
+      }
+    }
+
+    function triggerDownloadFile(file) {
+      const url = URL.createObjectURL(file);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     }
 
-    async function exportReels(preferShare = false) {
-      if (state.isExporting || !canDownloadOrPrompt()) return;
+    async function renderReelsToFile(onProgress) {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      const w = 720, h = 1280, fps = 30, dur = 7;
+      const off = document.createElement("canvas"); off.width = w; off.height = h;
+      const octx = off.getContext("2d", { alpha: false });
+
+      fx.reset(2026);
+      if (onProgress) onProgress(5, "Meracik audio SFX...");
+      const audioBuf = await renderSFXBuffer(dur, state.audioPreset, 1.45);
+
+      let result = null;
+      if (typeof VideoEncoder !== "undefined" && typeof Mp4Muxer !== "undefined") {
+        try {
+          let vCfg = null;
+          for (const codec of ["avc1.42001f", "avc1.42E01F", "avc1.4d0028"]) {
+            const sup = await VideoEncoder.isConfigSupported({ codec, width: w, height: h, bitrate: 4_200_000, framerate: fps });
+            if (sup && sup.supported) { vCfg = sup.config; break; }
+          }
+          if (!vCfg) throw new Error("NO_H264");
+
+          let aCfg = null;
+          if (audioBuf && typeof AudioEncoder !== "undefined" && typeof AudioData !== "undefined") {
+            const supA = await AudioEncoder.isConfigSupported({ codec: "mp4a.40.2", sampleRate: audioBuf.sampleRate, numberOfChannels: 2, bitrate: 128_000 });
+            if (supA && supA.supported) aCfg = supA.config;
+          }
+
+          const muxer = new Mp4Muxer.Muxer({
+            target: new Mp4Muxer.ArrayBufferTarget(),
+            video: { codec: "avc", width: w, height: h },
+            audio: aCfg ? { codec: "aac", numberOfChannels: 2, sampleRate: audioBuf.sampleRate } : undefined,
+            fastStart: "in-memory", firstTimestampBehavior: "offset"
+          });
+
+          let encErr = null;
+          const vEnc = new VideoEncoder({ output: (ch, m) => muxer.addVideoChunk(ch, m), error: (e) => { encErr = e; } });
+          vEnc.configure(vCfg);
+
+          const total = dur * fps, durUs = Math.round(1e6 / fps);
+          for (let i = 0; i < total; i++) {
+            if (encErr) throw encErr;
+            fx.update(1 / fps);
+            drawScene(octx, w, h, i / fps, { isReels: true, isExporting: true });
+            const vf = new VideoFrame(off, { timestamp: i * durUs, duration: durUs });
+            vEnc.encode(vf, { keyFrame: i % (fps * 2) === 0 }); vf.close();
+            while (vEnc.encodeQueueSize > 5) await new Promise((r) => setTimeout(r, 8));
+            if (i % 4 === 0) {
+              const pct = Math.round(((i + 1) / total) * 86);
+              if (onProgress) onProgress(pct, `Render MP4 HD (${Math.round(((i + 1) / total) * 100)}%)...`);
+              await new Promise((r) => setTimeout(r, 0));
+            }
+          }
+          await vEnc.flush(); vEnc.close();
+
+          if (aCfg && audioBuf) {
+            if (onProgress) onProgress(92, "Menggabungkan audio AAC...");
+            const aEnc = new AudioEncoder({ output: (ch, m) => muxer.addAudioChunk(ch, m), error: (e) => { encErr = e; } });
+            aEnc.configure(aCfg);
+            for (let offI = 0; offI < audioBuf.length; offI += 4096) {
+              const len = Math.min(4096, audioBuf.length - offI);
+              const planar = new Float32Array(len * 2);
+              planar.set(audioBuf.getChannelData(0).subarray(offI, offI + len), 0);
+              planar.set(audioBuf.getChannelData(1).subarray(offI, offI + len), len);
+              const ad = new AudioData({ format: "f32-planar", sampleRate: audioBuf.sampleRate, numberOfChannels: 2, numberOfFrames: len, timestamp: Math.round((offI / audioBuf.sampleRate) * 1e6), data: planar });
+              aEnc.encode(ad); ad.close();
+            }
+            await aEnc.flush(); aEnc.close();
+          }
+          if (encErr) throw encErr;
+          muxer.finalize();
+          if (onProgress) onProgress(100, "MP4 HD Siap!");
+          result = { blob: new Blob([muxer.target.buffer], { type: "video/mp4" }), ext: "mp4", mime: "video/mp4" };
+        } catch (_) {}
+      }
+
+      if (!result) {
+        const mime = ["video/mp4", "video/webm;codecs=vp9,opus", "video/webm"].find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) || "";
+        const rec = new MediaRecorder(off.captureStream(fps), { mimeType: mime || undefined, videoBitsPerSecond: 4_000_000 });
+        const chunks = [];
+        rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+        result = await new Promise((resolve, reject) => {
+          rec.onerror = (e) => reject(e.error || new Error("Gagal rekam"));
+          rec.onstop = () => resolve({ blob: new Blob(chunks, { type: mime || "video/webm" }), ext: mime.includes("mp4") ? "mp4" : "webm", mime: mime || "video/webm" });
+          rec.start(250);
+          const t0 = performance.now();
+          const tick = () => {
+            const el = (performance.now() - t0) / 1000;
+            if (el >= dur) return rec.stop();
+            fx.update(1 / fps); drawScene(octx, w, h, el, { isReels: true, isExporting: true });
+            if (onProgress) onProgress(Math.min(99, Math.round((el / dur) * 100)), "Merekam video...");
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        });
+      }
+
+      return new File([result.blob], `warungads-reels-${Date.now()}.${result.ext}`, { type: result.mime });
+    }
+
+    async function renderPosterToFile() {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      const dims = state.posterRatio === "9:16" ? [1080, 1920] : [1080, 1350];
+      const off = document.createElement("canvas"); off.width = dims[0]; off.height = dims[1];
+      drawScene(off.getContext("2d", { alpha: false }), dims[0], dims[1], 3, { isReels: false, isExporting: true });
+      const blob = await new Promise((resolve) => off.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("Gagal membuat file PNG");
+      return new File([blob], `warungads-poster-${Date.now()}.png`, { type: "image/png" });
+    }
+
+    async function triggerNativeShare(file, isReels) {
+      const caption = $("captionOutput").value || state.menuName;
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: state.menuName || "WarungAds Studio Pro v7.3",
+          text: caption
+        });
+        return { shared: true };
+      }
+      // Fallback untuk desktop / browser tanpa Web Share Files API
+      triggerDownloadFile(file);
+      copyTextToClipboard(caption, isReels
+        ? "⬇️ Video diunduh & caption disalin! Siap upload ke WA/Reels."
+        : "⬇️ Poster diunduh & caption disalin! Siap upload ke WA/IG.");
+      return { shared: false };
+    }
+
+    async function handleExportReels() {
+      if (state.isExporting) return;
+      const currentHash = getDesignHash("reels");
+      if (!canDownloadOrPrompt(currentHash)) return;
+
+      // Cache Hit: Unduh instan 0ms tanpa render ulang & tanpa potong kuota lagi
+      if (state.lastVideoFile && state.lastVideoHash === currentHash) {
+        triggerDownloadFile(state.lastVideoFile);
+        setShareBtnReady($("btnShareReels"), "✅ Video Siap! Bagikan ke WA/Reels (0 dtk) 📤", false);
+        showToast("⚡ Video diunduh instan dari cache (0 dtk)!");
+        return;
+      }
+
       state.isExporting = true;
       $("btnExportReels").disabled = true;
+      $("btnShareReels").disabled = true;
       $("exportProgressBox").classList.remove("hidden");
       const setP = (pct, lbl) => { $("exportPercent").textContent = `${pct}%`; $("exportBar").style.width = `${pct}%`; $("exportLabel").textContent = lbl; };
 
       try {
-        if (document.fonts && document.fonts.ready) await document.fonts.ready;
-        const w = 720, h = 1280, fps = 30, dur = 7;
-        const off = document.createElement("canvas"); off.width = w; off.height = h;
-        const octx = off.getContext("2d", { alpha: false });
+        const mp4File = await renderReelsToFile(setP);
+        if (state.lastVideoBlobUrl) URL.revokeObjectURL(state.lastVideoBlobUrl);
+        state.lastVideoFile = mp4File;
+        state.lastVideoHash = currentHash;
+        state.lastVideoBlobUrl = URL.createObjectURL(mp4File);
 
-        fx.reset(2026);
-        setP(5, "Meracik audio SFX...");
-        const audioBuf = await renderSFXBuffer(dur, state.audioPreset, 1.45);
-
-        let result = null;
-        if (typeof VideoEncoder !== "undefined" && typeof Mp4Muxer !== "undefined") {
-          try {
-            let vCfg = null;
-            for (const codec of ["avc1.42001f", "avc1.42E01F", "avc1.4d0028"]) {
-              const sup = await VideoEncoder.isConfigSupported({ codec, width: w, height: h, bitrate: 4_200_000, framerate: fps });
-              if (sup && sup.supported) { vCfg = sup.config; break; }
-            }
-            if (!vCfg) throw new Error("NO_H264");
-
-            let aCfg = null;
-            if (audioBuf && typeof AudioEncoder !== "undefined" && typeof AudioData !== "undefined") {
-              const supA = await AudioEncoder.isConfigSupported({ codec: "mp4a.40.2", sampleRate: audioBuf.sampleRate, numberOfChannels: 2, bitrate: 128_000 });
-              if (supA && supA.supported) aCfg = supA.config;
-            }
-
-            const muxer = new Mp4Muxer.Muxer({
-              target: new Mp4Muxer.ArrayBufferTarget(),
-              video: { codec: "avc", width: w, height: h },
-              audio: aCfg ? { codec: "aac", numberOfChannels: 2, sampleRate: audioBuf.sampleRate } : undefined,
-              fastStart: "in-memory", firstTimestampBehavior: "offset"
-            });
-
-            let encErr = null;
-            const vEnc = new VideoEncoder({ output: (ch, m) => muxer.addVideoChunk(ch, m), error: (e) => { encErr = e; } });
-            vEnc.configure(vCfg);
-
-            const total = dur * fps, durUs = Math.round(1e6 / fps);
-            for (let i = 0; i < total; i++) {
-              if (encErr) throw encErr;
-              fx.update(1 / fps);
-              drawScene(octx, w, h, i / fps, { isReels: true, isExporting: true });
-              const vf = new VideoFrame(off, { timestamp: i * durUs, duration: durUs });
-              vEnc.encode(vf, { keyFrame: i % (fps * 2) === 0 }); vf.close();
-              while (vEnc.encodeQueueSize > 5) await new Promise((r) => setTimeout(r, 8));
-              if (i % 4 === 0) { setP(Math.round(((i + 1) / total) * 86), `Render MP4 HD (${Math.round(((i + 1) / total) * 100)}%)...`); await new Promise((r) => setTimeout(r, 0)); }
-            }
-            await vEnc.flush(); vEnc.close();
-
-            if (aCfg && audioBuf) {
-              setP(92, "Menggabungkan audio AAC...");
-              const aEnc = new AudioEncoder({ output: (ch, m) => muxer.addAudioChunk(ch, m), error: (e) => { encErr = e; } });
-              aEnc.configure(aCfg);
-              for (let offI = 0; offI < audioBuf.length; offI += 4096) {
-                const len = Math.min(4096, audioBuf.length - offI);
-                const planar = new Float32Array(len * 2);
-                planar.set(audioBuf.getChannelData(0).subarray(offI, offI + len), 0);
-                planar.set(audioBuf.getChannelData(1).subarray(offI, offI + len), len);
-                const ad = new AudioData({ format: "f32-planar", sampleRate: audioBuf.sampleRate, numberOfChannels: 2, numberOfFrames: len, timestamp: Math.round((offI / audioBuf.sampleRate) * 1e6), data: planar });
-                aEnc.encode(ad); ad.close();
-              }
-              await aEnc.flush(); aEnc.close();
-            }
-            if (encErr) throw encErr;
-            muxer.finalize(); setP(100, "MP4 HD Siap!");
-            result = { blob: new Blob([muxer.target.buffer], { type: "video/mp4" }), ext: "mp4", mime: "video/mp4" };
-          } catch (_) {}
-        }
-
-        if (!result) {
-          const mime = ["video/mp4", "video/webm;codecs=vp9,opus", "video/webm"].find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) || "";
-          const rec = new MediaRecorder(off.captureStream(fps), { mimeType: mime || undefined, videoBitsPerSecond: 4_000_000 });
-          const chunks = [];
-          rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-          result = await new Promise((resolve, reject) => {
-            rec.onerror = (e) => reject(e.error || new Error("Gagal rekam"));
-            rec.onstop = () => resolve({ blob: new Blob(chunks, { type: mime || "video/webm" }), ext: mime.includes("mp4") ? "mp4" : "webm", mime: mime || "video/webm" });
-            rec.start(250);
-            const t0 = performance.now();
-            const tick = () => {
-              const el = (performance.now() - t0) / 1000;
-              if (el >= dur) return rec.stop();
-              fx.update(1 / fps); drawScene(octx, w, h, el, { isReels: true, isExporting: true });
-              setP(Math.min(99, Math.round((el / dur) * 100)), "Merekam video...");
-              requestAnimationFrame(tick);
-            };
-            requestAnimationFrame(tick);
-          });
-        }
-
-        recordTrialDownload();
-        await deliverBlob(result.blob, `warungads-reels-${Date.now()}.${result.ext}`, result.mime, preferShare);
-        showToast(state.vip ? `✅ Video (${result.ext.toUpperCase()}) siap!` : "✅ 1× Unduhan Trial berhasil! Upgrade VIP untuk unlimited.");
-      } catch (err) { showToast("❌ Export gagal: " + err.message); }
-      finally {
-        state.isExporting = false; $("btnExportReels").disabled = false;
+        recordTrialDownload(currentHash);
+        triggerDownloadFile(mp4File);
+        setShareBtnReady($("btnShareReels"), "✅ Video Siap! Bagikan ke WA/Reels (0 dtk) 📤", false);
+        showToast(state.vip ? "✅ Video MP4 HD siap & tombol Bagikan aktif (0 dtk)!" : "✅ 1× Unduhan Trial berhasil! Tombol Bagikan siap dipakai (0 dtk).");
+      } catch (err) {
+        showToast("❌ Export gagal: " + err.message);
+      } finally {
+        state.isExporting = false;
+        $("btnExportReels").disabled = false;
+        $("btnShareReels").disabled = false;
         setTimeout(() => $("exportProgressBox").classList.add("hidden"), 1200);
       }
     }
 
-    async function exportPoster(preferShare = false) {
-      if (!canDownloadOrPrompt()) return;
+    async function handleShareReels() {
+      if (state.isExporting) return;
+      const currentHash = getDesignHash("reels");
+      if (!canDownloadOrPrompt(currentHash)) return;
+      const btn = $("btnShareReels");
+
+      // Case A: Cache Hit -> Panggil navigator.share LANGSUNG di dalam click handler (0ms)
+      if (state.lastVideoFile && state.lastVideoHash === currentHash) {
+        try {
+          const res = await triggerNativeShare(state.lastVideoFile, true);
+          if (res.shared) {
+            setShareBtnReady(btn, "✅ Video Siap! Bagikan ke WA/Reels 📤", false);
+            showToast("✅ Menu bagikan WA/Reels dibuka!");
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") {
+            setShareBtnReady(btn, "✅ Video Siap! Bagikan ke WA/Reels 📤", false);
+            showToast("Pengiriman dibatalkan. Video tetap siap dibagikan.");
+          } else {
+            triggerDownloadFile(state.lastVideoFile);
+            showToast("⬇️ Video diunduh otomatis untuk dibagikan manual.");
+          }
+        }
+        return;
+      }
+
+      // Case B: Cache Miss -> Render sekali, simpan cache, lalu coba share
+      state.isExporting = true;
+      $("btnExportReels").disabled = true;
+      btn.disabled = true;
+      $("exportProgressBox").classList.remove("hidden");
+      const setP = (pct, lbl) => {
+        $("exportPercent").textContent = `${pct}%`;
+        $("exportBar").style.width = `${pct}%`;
+        $("exportLabel").textContent = lbl;
+        btn.innerHTML = `<span>⏳ Menyiapkan Video MP4... ${pct}%</span>`;
+      };
+
       try {
-        if (document.fonts && document.fonts.ready) await document.fonts.ready;
-        const dims = state.posterRatio === "9:16" ? [1080, 1920] : [1080, 1350];
-        const off = document.createElement("canvas"); off.width = dims[0]; off.height = dims[1];
-        drawScene(off.getContext("2d", { alpha: false }), dims[0], dims[1], 3, { isReels: false, isExporting: true });
-        off.toBlob(async (blob) => {
-          if (!blob) return;
-          recordTrialDownload();
-          await deliverBlob(blob, `warungads-poster-${Date.now()}.png`, "image/png", preferShare);
-          showToast(state.vip ? "✅ Poster PNG HD siap!" : "✅ 1× Unduhan Trial berhasil! Upgrade VIP untuk unlimited.");
-        }, "image/png");
+        const mp4File = await renderReelsToFile(setP);
+        if (state.lastVideoBlobUrl) URL.revokeObjectURL(state.lastVideoBlobUrl);
+        state.lastVideoFile = mp4File;
+        state.lastVideoHash = currentHash;
+        state.lastVideoBlobUrl = URL.createObjectURL(mp4File);
+        recordTrialDownload(currentHash);
+
+        try {
+          const res = await triggerNativeShare(mp4File, true);
+          if (res.shared) {
+            setShareBtnReady(btn, "✅ Video Siap! Bagikan ke WA/Reels 📤", false);
+          } else {
+            setShareBtnReady(btn, "✅ Video Siap! Bagikan ke WA/Reels 📤", false);
+          }
+        } catch (err) {
+          if (err && err.name === "NotAllowedError") {
+            setShareBtnReady(btn, "✅ Video Siap! Ketuk 1× Lagi untuk Buka WA/Reels 📤", true);
+            showToast("Video MP4 siap! Ketuk tombol hijau untuk langsung kirim ke WA / Reels.");
+          } else if (err && err.name === "AbortError") {
+            setShareBtnReady(btn, "✅ Video Siap! Bagikan ke WA/Reels 📤", false);
+            showToast("Pengiriman dibatalkan. Video tetap siap dibagikan.");
+          } else {
+            setShareBtnReady(btn, "✅ Video Siap! Ketuk 1× Lagi untuk Buka WA/Reels 📤", true);
+            showToast("Video MP4 siap! Ketuk tombol hijau untuk kirim ke WA / Reels.");
+          }
+        }
+      } catch (err) {
+        resetShareBtn(btn, true);
+        showToast("❌ Gagal menyiapkan video: " + err.message);
+      } finally {
+        state.isExporting = false;
+        $("btnExportReels").disabled = false;
+        btn.disabled = false;
+        setTimeout(() => $("exportProgressBox").classList.add("hidden"), 1200);
+      }
+    }
+
+    async function handleExportPoster() {
+      const currentHash = getDesignHash("poster");
+      if (!canDownloadOrPrompt(currentHash)) return;
+      try {
+        if (state.lastPosterFile && state.lastPosterHash === currentHash) {
+          triggerDownloadFile(state.lastPosterFile);
+          setShareBtnReady($("btnSharePoster"), "✅ Poster Siap! Bagikan ke WA/IG 📤", false);
+          showToast("⚡ Poster PNG HD diunduh instan (0 dtk)!");
+          return;
+        }
+        const pngFile = await renderPosterToFile();
+        state.lastPosterFile = pngFile;
+        state.lastPosterHash = currentHash;
+        recordTrialDownload(currentHash);
+        triggerDownloadFile(pngFile);
+        setShareBtnReady($("btnSharePoster"), "✅ Poster Siap! Bagikan ke WA/IG 📤", false);
+        showToast(state.vip ? "✅ Poster PNG HD siap & tombol Bagikan aktif!" : "✅ 1× Unduhan Trial berhasil! Tombol Bagikan siap dipakai.");
       } catch (err) { showToast("❌ Gagal unduh poster: " + err.message); }
+    }
+
+    async function handleSharePoster() {
+      const currentHash = getDesignHash("poster");
+      if (!canDownloadOrPrompt(currentHash)) return;
+      const btn = $("btnSharePoster");
+
+      try {
+        if (!state.lastPosterFile || state.lastPosterHash !== currentHash) {
+          btn.innerHTML = `<span>⏳ Menyiapkan Poster PNG...</span>`;
+          const pngFile = await renderPosterToFile();
+          state.lastPosterFile = pngFile;
+          state.lastPosterHash = currentHash;
+          recordTrialDownload(currentHash);
+        }
+        const res = await triggerNativeShare(state.lastPosterFile, false);
+        setShareBtnReady(btn, "✅ Poster Siap! Bagikan ke WA/IG 📤", false);
+        if (res.shared) showToast("✅ Menu bagikan Poster dibuka!");
+      } catch (err) {
+        if (err && err.name === "NotAllowedError") {
+          setShareBtnReady(btn, "✅ Poster Siap! Ketuk 1× Lagi untuk Buka WA/IG 📤", true);
+          showToast("Poster PNG siap! Ketuk tombol hijau untuk langsung kirim ke WA / IG.");
+        } else if (err && err.name === "AbortError") {
+          setShareBtnReady(btn, "✅ Poster Siap! Bagikan ke WA/IG 📤", false);
+          showToast("Pengiriman dibatalkan. Poster tetap siap dibagikan.");
+        } else {
+          showToast("❌ Gagal membagikan poster.");
+        }
+      }
     }
 
     // =========================================================================
     // L. CAPTION GENERATOR & KALKULATOR ANTI-BONCOS OJOL
-    // =========================================================================
-    const parseRp = (s) => Number(String(s || "").replace(/[^0-9]/g, "")) || 0;
-
-    function updateCaptions() {
-      const menu = state.menuName.trim() || "Menu Spesial Kami";
-      const sub = state.subcopy.trim() || "Dimasak fresh setiap pesanan masuk";
-      const oldN = parseRp(state.oldPrice), promoN = parseRp(state.promoPrice);
-      const ojolList = state.ojols.map((k) => ({ gofood: "GoFood", grabfood: "GrabFood", shopeefood: "ShopeeFood" }[k])).filter(Boolean);
-      const ojolLine = ojolList.length ? `Tersedia di ${ojolList.join(", ")}` : "Pesan antar langsung";
-      const halalLine = state.showHalal ? "\n✅ 100% Halal Indonesia • Higienis & Fresh" : "";
-      const halalTag = state.showHalal ? " #HalalFood #HalalIndonesia" : "";
-
-      let saveTxt = "";
-      if (oldN > promoN && promoN > 0) {
-        const diff = oldN - promoN, pct = Math.round((diff / oldN) * 100);
-        saveTxt = `Hemat Rp ${diff.toLocaleString("id-ID")} (${pct}%)`;
-        $("savingsBadge").textContent = saveTxt;
-      } else $("savingsBadge").textContent = "Promo Aktif";
-
-      const slug = menu.toLowerCase().replace(/[^a-z0-9]+/g, "");
-      const tags = `\n\n#${slug} #kulinerindonesia #promokuliner #makanenak #gofood #grabfood #shopeefood${halalTag}`;
-
-      const templates = {
-        flash: `${state.badgeTop}!\n\nJangan sampai kehabisan! ${menu} (${sub}) lagi diskon spesial hari ini.${halalLine}\n\n❌ Normal: ${state.oldPrice}\n✅ Promo: ${state.promoPrice}${saveTxt ? ` (${saveTxt}!)` : ""}\n\n🛵 ${ojolLine}\n📲 ${state.cta}${tags}`,
-        taste: `Aroma ${menu} yang baru matang ini jujur bikin susah nahan lapar 🤤🔥\n\nBayangin ${sub} — porsinya mantap dan hari ini turun dari ${state.oldPrice} jadi cuma ${state.promoPrice}!${halalLine}\n\n🛵 ${ojolLine}\n📲 ${state.cta}${tags}`,
-        wa: `Halo Kak! 👋\n\nJam lapar nih! Hari ini dapur kami buka *PROMO SPESIAL* untuk *${menu}*:\n🍽️ ${sub}${halalLine}\n💸 ~${state.oldPrice}~ ➔ *${state.promoPrice}* ${saveTxt ? `*(${saveTxt})*` : ""}\n\n🛵 ${ojolLine}\n📲 ${state.cta}\n\nBalas *"MAU PROMO"* biar langsung kami siapkan ya Kak! 🙏`
-      };
-      $("captionOutput").value = templates[state.captionStyle] || templates.flash;
-    }
-
-    function recalcOjol() {
-      const hpp = Number($("calcHpp").value) || 0, pack = Number($("calcPack").value) || 0;
-      const profit = Number($("calcProfit").value) || 0, comm = clamp(Number($("calcComm").value) || 0, 0, 60) / 100;
-      const disc = clamp(Number($("calcDiscount").value) || 0, 0, 70) / 100;
-
-      const promo = Math.ceil(((hpp + pack + profit) / Math.max(0.1, 1 - comm)) / 500) * 500;
-      const old = Math.ceil((promo / Math.max(0.15, 1 - disc)) / 500) * 500;
-      const cut = Math.round(promo * comm), net = promo - cut - hpp - pack;
-      const fmt = (n) => "Rp " + n.toLocaleString("id-ID");
-
-      $("resPromoPrice").textContent = fmt(promo);
-      $("resOldPrice").textContent = fmt(old);
-      $("resFeeCut").textContent = fmt(cut);
-      $("resNetProfit").textContent = fmt(net);
-      recalcOjol._last = { promo: fmt(promo), old: fmt(old) };
-    }
-
-    // =========================================================================
-    // M. ANIMATION LOOP & EVENT BINDINGS
-    // =========================================================================
-    function renderPoster() {
-      const dims = state.posterRatio === "9:16" ? [720, 1280] : [720, 900];
-      if (canvas.width !== dims[0] || canvas.height !== dims[1]) { canvas.width = dims[0]; canvas.height = dims[1]; }
-      drawScene(ctx, canvas.width, canvas.height, 3, { isReels: false, isExporting: false });
-    }
-
-    let lastTs = performance.now(), reelsClock = 0;
-    function animateLoop(now) {
-      const dt = Math.min((now - lastTs) / 1000, 0.05);
-      lastTs = now;
-      if (state.tab === "reels" && !state.isExporting && !state.trialExpired) {
-        if (canvas.width !== 720 || canvas.height !== 1280) { canvas.width = 720; canvas.height = 1280; }
-        if (state.isPlaying && !state.compareRaw) { reelsClock = (reelsClock + dt) % 7; fx.update(dt); }
-        drawScene(ctx, 720, 1280, reelsClock, { isReels: true, isExporting: false });
-        $("timeLabel").textContent = `${reelsClock.toFixed(1)} / 7.0s`;
-        $("timelineFill").style.width = `${(reelsClock / 7) * 100}%`;
-      }
-      requestAnimationFrame(animateLoop);
-    }
-
-    $("btnTheme").addEventListener("click", () => applyTheme(state.theme === "dark" ? "light" : "dark", true));
-
-    // Hold-to-compare Raw Photo
-    const btnCmp = $("btnCompareRaw");
-    const setCmp = (on) => { state.compareRaw = on; btnCmp.classList.toggle("is-active", on); if (state.tab === "poster") renderPoster(); };
-    btnCmp.addEventListener("pointerdown", (e) => { e.preventDefault(); setCmp(true); });
-    ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => btnCmp.addEventListener(ev, () => setCmp(false)));
-
-    // Tab Navigation
-    document.querySelectorAll("nav [data-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.tab = btn.dataset.tab;
-        document.querySelectorAll("nav [data-tab]").forEach((b) => { b.classList.toggle("active", b === btn); b.setAttribute("aria-selected", String(b === btn)); });
-        const isOjol = state.tab === "ojol";
-        $("workspaceView").classList.toggle("hidden", isOjol);
-        $("ojolView").classList.toggle("hidden", !isOjol);
-        $("reelsFxSection").classList.toggle("hidden", state.tab !== "reels");
-        $("posterRatioSection").classList.toggle("hidden", state.tab !== "poster");
-        $("reelsExportGroup").classList.toggle("hidden", state.tab !== "reels");
-        $("posterExportGroup").classList.toggle("hidden", state.tab !== "poster");
-        $("btnPlayPause").classList.toggle("hidden", state.tab !== "reels");
-        $("btnStageTestSfx").classList.toggle("hidden", state.tab !== "reels");
-        $("timelineWrap").classList.toggle("hidden", state.tab !== "reels");
-        if (state.tab === "poster") renderPoster();
-        if (state.tab === "reels") reelsClock = 0;
-      });
-    });
-
+// ... existing code ... -->
     // Tap-to-Anchor & Scrubber
     canvas.addEventListener("pointerdown", (e) => {
       if (state.trialExpired && !state.vip) return;
       const r = canvas.getBoundingClientRect();
       fx.setAnchor((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+      syncExportShareButtons();
       if (state.tab === "poster") renderPoster();
       showToast("📍 Titik fokus DSLR & sumber efek dipindahkan!");
     });
-    $("timelineRail").addEventListener("pointerdown", (e) => {
-      const r = $("timelineRail").getBoundingClientRect();
-      reelsClock = clamp((e.clientX - r.left) / r.width, 0, 0.99) * 7;
-    });
-
-    // Sample Gallery 1-Click
-    document.querySelectorAll("#sampleGalleryGrid button").forEach((b) => {
-      b.addEventListener("click", () => {
-        applySamplePreset(b.dataset.sample, true);
-        showToast(`✨ Contoh ${b.querySelector("div > div").textContent} diterapkan!`);
-      });
-    });
-
+// ... existing code ... -->
     // Sliders & FX
     $("bokehSlider").addEventListener("input", (e) => {
       state.bokehBlur = Number(e.target.value);
       $("bokehVal").textContent = `${state.bokehBlur}px`;
-      rebuildBokehCache(); if (state.tab === "poster") renderPoster();
+      rebuildBokehCache(); syncExportShareButtons(); if (state.tab === "poster") renderPoster();
     });
     $("gradeSlider").addEventListener("input", (e) => {
       state.foodGradeStrength = Number(e.target.value);
       $("gradeVal").textContent = `${state.foodGradeStrength}%`;
-      rebuildBokehCache(); if (state.tab === "poster") renderPoster();
+      rebuildBokehCache(); syncExportShareButtons(); if (state.tab === "poster") renderPoster();
     });
     $("fxIntensitySlider").addEventListener("input", (e) => {
       const v = Number(e.target.value);
       state.fxIntensity = v / 100;
       $("fxIntensityVal").textContent = `${v}%`;
+      syncExportShareButtons();
     });
     document.querySelectorAll("#fxButtons button").forEach((b) => {
       b.addEventListener("click", () => {
         state.fxMode = b.dataset.fx;
         document.querySelectorAll("#fxButtons button").forEach((x) => x.classList.toggle("active", x === b));
+        syncExportShareButtons();
       });
     });
     document.querySelectorAll("#layoutButtons button").forEach((b) => {
       b.addEventListener("click", () => {
         state.layout = b.dataset.layout;
         document.querySelectorAll("#layoutButtons button").forEach((x) => x.classList.toggle("active", x === b));
+        syncExportShareButtons();
         if (state.tab === "poster") renderPoster(); else reelsClock = 0;
       });
     });
@@ -2751,20 +2044,18 @@
       b.addEventListener("click", () => {
         state.posterRatio = b.dataset.ratio;
         document.querySelectorAll("#posterRatioButtons button").forEach((x) => x.classList.toggle("active", x === b));
+        syncExportShareButtons();
         renderPoster();
       });
     });
 
-    $("cameraMode").addEventListener("change", (e) => { state.cameraMode = e.target.value; reelsClock = 0; });
-    $("audioPreset").addEventListener("change", (e) => { state.audioPreset = e.target.value; });
+    $("cameraMode").addEventListener("change", (e) => { state.cameraMode = e.target.value; reelsClock = 0; syncExportShareButtons(); });
+    $("audioPreset").addEventListener("change", (e) => { state.audioPreset = e.target.value; syncExportShareButtons(); });
     $("btnStageTestSfx").addEventListener("click", testSFX);
-    $("btnSafeZone").addEventListener("click", () => { state.showSafeZone = !state.showSafeZone; $("btnSafeZone").classList.toggle("is-active", state.showSafeZone); if (state.tab === "poster") renderPoster(); });
-    $("btnPlayPause").addEventListener("click", () => { state.isPlaying = !state.isPlaying; $("btnPlayPause").textContent = state.isPlaying ? "⏸️ Pause" : "▶️ Play"; });
-    $("btnRestartReels").addEventListener("click", () => { reelsClock = 0; fx.reset(2026); state.isPlaying = true; $("btnPlayPause").textContent = "⏸️ Pause"; });
-
+// ... existing code ... -->
     // Inputs & Ojol/Halal Toggles
     [["inBadgeTop","badgeTop"],["inMenuName","menuName"],["inSubcopy","subcopy"],["inOldPrice","oldPrice"],["inPromoPrice","promoPrice"],["inCta","cta"]].forEach(([id, k]) => {
-      $(id).addEventListener("input", (e) => { state[k] = e.target.value; updateCaptions(); if (state.tab === "poster") renderPoster(); });
+      $(id).addEventListener("input", (e) => { state[k] = e.target.value; updateCaptions(); syncExportShareButtons(); if (state.tab === "poster") renderPoster(); });
     });
     document.querySelectorAll("#ojolToggles button").forEach((b) => {
       b.addEventListener("click", () => {
@@ -2778,122 +2069,28 @@
           const on = state.ojols.includes(k);
           b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on));
         }
-        updateCaptions(); if (state.tab === "poster") renderPoster();
+        updateCaptions(); syncExportShareButtons(); if (state.tab === "poster") renderPoster();
       });
     });
-
-    // Captions & Calculator
-    document.querySelectorAll("#captionTabs button").forEach((b) => {
-      b.addEventListener("click", () => {
-        state.captionStyle = b.dataset.cap;
-        document.querySelectorAll("#captionTabs button").forEach((x) => x.classList.toggle("active", x === b));
-        updateCaptions();
-      });
-    });
-    $("btnCopyCaption").addEventListener("click", () => copyTextToClipboard($("captionOutput").value, "📋 Caption + Hashtag berhasil disalin!"));
-    ["calcHpp","calcPack","calcProfit","calcComm","calcDiscount"].forEach((id) => $(id).addEventListener("input", recalcOjol));
+// ... existing code ... -->
     $("btnApplyCalc").addEventListener("click", () => {
       if (!recalcOjol._last) recalcOjol();
       state.promoPrice = recalcOjol._last.promo; state.oldPrice = recalcOjol._last.old;
       $("inPromoPrice").value = state.promoPrice; $("inOldPrice").value = state.oldPrice;
-      updateCaptions(); document.querySelector('nav [data-tab="reels"]').click();
+      updateCaptions(); syncExportShareButtons(); document.querySelector('nav [data-tab="reels"]').click();
       showToast("✅ Harga aman ojol diterapkan ke Reels & Poster!");
     });
-
-    // Camera & Upload
-    $("btnOpenAiCamera").addEventListener("click", openLiveCameraModal);
-    $("btnCamClose").addEventListener("click", closeLiveCameraModal);
-    $("btnCamSwitch").addEventListener("click", () => { camState.facingMode = camState.facingMode === "environment" ? "user" : "environment"; startLiveCamera(); });
-    $("btnCamTorch").addEventListener("click", async () => {
-      if (!camState.stream) return;
-      const track = camState.stream.getVideoTracks()[0];
-      try {
-        const caps = track.getCapabilities ? track.getCapabilities() : null;
-        if (!caps || !caps.torch) { showToast("⚡ Flash tidak didukung di perangkat ini."); return; }
-        camState.torchOn = !camState.torchOn;
-        await track.applyConstraints({ advanced: [{ torch: camState.torchOn }] });
-        $("btnCamTorch").textContent = camState.torchOn ? "⚡ Flash: ON" : "⚡ Flash: OFF";
-        $("btnCamTorch").classList.toggle("is-active", camState.torchOn);
-      } catch (_) { showToast("⚡ Gagal mengubah Flash."); }
-    });
-    $("btnCamTimer").addEventListener("click", () => {
-      camState.timerOn = !camState.timerOn;
-      $("camTimerState").textContent = camState.timerOn ? "ON" : "OFF";
-      $("btnCamTimer").classList.toggle("is-active", camState.timerOn);
-    });
-    $("btnCamGuideToggle").addEventListener("click", () => {
-      camState.showGuide = !camState.showGuide;
-      $("camGuideOverlay").classList.toggle("hidden", !camState.showGuide);
-      $("camGuideState").textContent = camState.showGuide ? "ON" : "OFF";
-      $("btnCamGuideToggle").classList.toggle("is-active", camState.showGuide);
-    });
-    $("btnCamShutter").addEventListener("click", () => {
-      if (camState.counting) return;
-      if (!camState.timerOn) { captureLiveFrame(); return; }
-      camState.counting = true; let n = 3;
-      $("camCountdownNum").textContent = "3"; $("camCountdownOverlay").classList.remove("hidden");
-      camState.cdId = setInterval(() => {
-        n -= 1;
-        if (n > 0) $("camCountdownNum").textContent = String(n);
-        else { clearInterval(camState.cdId); camState.counting = false; $("camCountdownOverlay").classList.add("hidden"); captureLiveFrame(); }
-      }, 1000);
-    });
-    $("btnCamNativeFallback").addEventListener("click", triggerNativeCam);
-    $("btnCamErrorNative").addEventListener("click", triggerNativeCam);
-    $("fileInput").addEventListener("change", (e) => { loadUserFile(e.target.files && e.target.files[0], false); e.target.value = ""; });
-    $("cameraNativeInput").addEventListener("change", (e) => { loadUserFile(e.target.files && e.target.files[0], true); e.target.value = ""; });
-
+// ... existing code ... -->
     // Exports
-    $("btnExportReels").addEventListener("click", () => exportReels(false));
-    $("btnShareReels").addEventListener("click", () => exportReels(true));
-    $("btnExportPoster").addEventListener("click", () => exportPoster(false));
-    $("btnSharePoster").addEventListener("click", () => exportPoster(true));
+    $("btnExportReels").addEventListener("click", handleExportReels);
+    $("btnShareReels").addEventListener("click", handleShareReels);
+    $("btnExportPoster").addEventListener("click", handleExportPoster);
+    $("btnSharePoster").addEventListener("click", handleSharePoster);
 
     // VIP & Log Out
-    $("btnVipStatus").addEventListener("click", () => openVipModal(state.trialExpired && !state.vip));
-    $("btnBannerUpgrade").addEventListener("click", () => openVipModal(false));
-    $("btnCloseModal").addEventListener("click", closeVipModal);
-    $("btnLogoutTop").addEventListener("click", () => $("logoutConfirmModal").classList.remove("hidden"));
-    $("btnLogoutModal").addEventListener("click", () => $("logoutConfirmModal").classList.remove("hidden"));
-    $("btnCancelLogout").addEventListener("click", () => $("logoutConfirmModal").classList.add("hidden"));
-    $("btnConfirmLogout").addEventListener("click", logoutVip);
-
-    $("btnVerifyLicense").addEventListener("click", async () => {
-      const btn = $("btnVerifyLicense"), msg = $("licenseMsg");
-      btn.disabled = true; msg.className = "text-xs font-bold min-h-[20px] mb-3 text-center text-accent";
-      msg.textContent = "Memeriksa Order ID...";
-      try {
-        const res = await cekLisensiSupabase($("inLicenseCode").value);
-        if (res.valid) {
-          state.vip = res; lsSet(LS_VIP, JSON.stringify(res)); ckSet(LS_VIP, JSON.stringify(res));
-          state.trialExpired = false; state.isHardLocked = false; state.isPlaying = true;
+// ... existing code ... -->
           $("appMainWrap").classList.remove("workspace-hard-locked");
           syncTrialUI();
+          syncExportShareButtons();
           msg.className = "text-xs font-bold min-h-[20px] mb-3 text-center text-success";
-          msg.textContent = `✅ Berhasil! Selamat datang, ${res.buyerName}.`;
-          showToast(`👑 VIP Aktif! Selamat datang, ${res.buyerName}.`);
-          setTimeout(() => { $("vipModal").classList.add("hidden"); if (state.tab === "poster") renderPoster(); }, 700);
-        } else {
-          msg.className = "text-xs font-bold min-h-[20px] mb-3 text-center text-danger";
-          msg.textContent = res.message;
-        }
-      } catch (e) {
-        msg.className = "text-xs font-bold min-h-[20px] mb-3 text-center text-danger";
-        msg.textContent = e.message;
-      } finally { btn.disabled = false; }
-    });
-
-    // Boot
-    window.onload = function () {
-      applyTheme(state.theme, false);
-      recalcOjol();
-      initSampleGalleryThumbnails();
-      applySamplePreset("nasgor", false);
-      updateCaptions();
-      startTrialTimer();
-      requestAnimationFrame(animateLoop);
-    };
-  })();
-  </script>
-</body>
-</html>
+// ... existing code ... -->
