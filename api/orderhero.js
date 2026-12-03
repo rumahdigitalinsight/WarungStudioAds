@@ -1,102 +1,115 @@
-// api/orderhero.js - FINAL + WA OTOMATIS (Pilihan A)
-// Webhook: https://warungadsstudio.vercel.app/api/orderhero
-// orders -> customer_name / customer_phone
-// warungads_licenses -> buyer_name / buyer_phone
+// api/orderhero.js - Webhook OrderHero -> Supabase + Fonnte
+// Env di Vercel yang wajib ada:
+// SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, FONNTE_TOKEN
 
-async function kirimWA(tujuan, pesan) {
-  try {
-    const token = process.env.FONNTE_TOKEN;
-    if (!token || !tujuan) return;
-    let no = tujuan.toString().replace(/\D/g, '');
-    if (no.startsWith('0')) no = '62' + no.slice(1);
-    await fetch('https://api.fonnte.com/send', {
-      method: 'POST',
-      headers: { 'Authorization': token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ target: no, message: pesan })
-    });
-  } catch (e) { console.error('WA Gagal:', e.message); }
+function generateLicenseCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const rand = (n) => Array.from({ length: n }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  return `WARUNGADS-${rand(6)}-${rand(4)}`;
 }
 
-module.exports = async (req, res) => {
-  if (req.method !== 'POST') {
-    return res.status(200).json({ ok: true, message: 'OrderHero webhook ready' });
-  }
+async function supabaseFetch(path, method, body) {
+  const res = await fetch(`${process.env.SUPABASE_URL}/rest/v1/${path}`, {
+    method,
+    headers: {
+      apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+      "Content-Type": "application/json",
+      Prefer: "return=representation",
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  let data = null;
+  try { data = JSON.parse(text); } catch (_) {}
+  return { ok: res.ok, status: res.status, data, text };
+}
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   try {
-    const body = req.body || {};
-    const data = body.data || body.order || body.payload || body;
+    const raw = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
+    const d = raw.data || raw.order || raw;
 
-    const customer_name = data.nama || data.name || data.customer_name || data.buyer_name || '';
-    const customer_phone = data.whatsapp || data.phone || data.customer_phone || data.buyer_phone || data.no_hp || '';
-    const customer_email = data.email || data.customer_email || data.buyer_email || '';
-    const order_id = data.order_id || data.invoice || data.id || data.transaction_id || ('OH-' + Date.now());
-    const amount = parseInt(data.amount || data.total || data.price || 99000, 10);
+    const orderId = d.order_id || d.id || d.orderId || "";
+    const buyerName = d.customer_name || d.buyer_name || d.name || "Member VIP";
+    const buyerEmail = d.customer_email || d.email || "";
+    const buyerPhone = d.customer_phone || d.buyer_phone || d.phone || d.whatsapp || "";
+    const statusRaw = String(d.status || d.payment_status || d.paymentStatus || "").toLowerCase();
+    const amount = d.amount || d.total || 99000;
+    const productName = d.product_name || d.product || "WARUNGADS STUDIO PRO";
 
-    // Baca event dari OrderHero: order_new vs order_paid
-    const eventType = (body.event || body.type || data.event || '').toString().toLowerCase();
-    let status = (data.status || data.payment_status || 'pending').toString().toLowerCase();
-    if (eventType.includes('paid')) status = 'paid';
-    if (['paid', 'success', 'settlement', 'completed', 'lunas', 'berhasil'].includes(status)) status = 'paid';
-    else if (['pending', 'waiting', 'unpaid', 'menunggu'].includes(status)) status = 'pending';
+    // Hanya proses kalau sudah lunas
+    const isPaid = ["paid", "success", "lunas", "completed", "settlement"].includes(statusRaw);
+    if (!isPaid) return res.status(200).json({ ok: true, skipped: "belum lunas: " + statusRaw });
 
-    const URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
-
-    const headers = {
-      'apikey': KEY,
-      'Authorization': 'Bearer ' + KEY,
-      'Content-Type': 'application/json',
-      'Prefer': 'resolution=merge-duplicates'
-    };
-
-    // 1. SIMPAN KE ORDERS
-    await fetch(`${URL}/rest/v1/orders`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        order_id: order_id,
-        customer_name: customer_name,
-        customer_phone: customer_phone,
-        customer_email: customer_email,
-        product_name: 'WARUNGADS STUDIO PRO v6.0',
-        amount: amount,
-        status: status,
-        payment_method: data.payment_method || data.metode || null,
-        raw: body
-      })
-    });
-
-    // 2. KALAU SUDAH PAID, BUAT LISENSI + KIRIM WA
-    if (status === 'paid' && customer_phone) {
-      const license_key = 'WARUNGADS-' + Math.random().toString(36).slice(2, 8).toUpperCase() + '-' + Date.now().toString().slice(-4);
-
-      await fetch(`${URL}/rest/v1/warungads_licenses`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          buyer_name: customer_name,
-          buyer_phone: customer_phone,
-          buyer_email: customer_email,
-          license_key: license_key,
-          status: 'active',
-          order_id: order_id
-        })
-      });
-
-      // WA KE PEMBELI (WA ke-2, WA ke-1 dari OrderHero tetap jalan)
-      const pesanPembeli = `Halo ${customer_name} 👋\n\nTerima kasih sudah order *WARUNGADS STUDIO PRO v6.0* 🎉\n\n✅ Pembayaran Rp 99.000 BERHASIL\n🔑 Kode Lisensi VIP kamu:\n*${license_key}*\n\n👉 Link Akses Aplikasi:\nhttps://warungadsstudio.vercel.app/app/\n\nCara pakai:\n1. Buka link di atas\n2. Masukkan Kode Lisensi di atas\n3. Langsung buat poster + video iklan!\n\nBonus 4 ebook sudah ada di dalam aplikasi ya.\n\nButuh bantuan? Balas WA ini aja.\n- WarungAds Studio`;
-      await kirimWA(customer_phone, pesanPembeli);
-
-      // NOTIF KE ADMIN
-      if (process.env.WA_ADMIN_NUMBER) {
-        await kirimWA(process.env.WA_ADMIN_NUMBER, `🔥 ORDER BARU Rp 99.000!\nNama: ${customer_name}\nWA: ${customer_phone}\nOrder: ${order_id}\nLisensi: ${license_key}`);
-      }
+    // 1. Cek, apakah order ini sudah pernah diproses? Biar tidak kirim WA 2x
+    const checkOrder = await supabaseFetch(`orders?order_id=eq.${encodeURIComponent(orderId)}&select=order_id`, "GET");
+    if (checkOrder.ok && Array.isArray(checkOrder.data) && checkOrder.data.length > 0) {
+      // Sudah pernah diproses, ambil lisensi lamanya
+      const checkLic = await supabaseFetch(`warungads_licenses?buyer_phone=eq.${encodeURIComponent(buyerPhone)}&select=order_id&order=created_at.desc&limit=1`, "GET");
+      return res.status(200).json({ ok: true, duplicate: true, license: checkLic.data?.[0]?.order_id || null });
     }
 
-    return res.status(200).json({ ok: true, order_id: order_id, status: status });
+    // 2. Generate kode lisensi SEKALI, dipakai untuk DB dan WA
+    const licenseCode = generateLicenseCode();
 
+    // 3. Simpan ke tabel orders
+    await supabaseFetch("orders", "POST", [{
+      order_id: orderId,
+      customer_name: buyerName,
+      customer_email: buyerEmail,
+      customer_phone: buyerPhone,
+      status: "paid",
+      product_name: productName,
+      amount: Number(amount) || 99000,
+      payment_method: d.payment_method || "OrderHero",
+      raw: d,
+    }]);
+
+    // 4. Simpan ke tabel licenses - INI YANG KEMARIN HILANG
+    const licRes = await supabaseFetch("warungads_licenses", "POST", [{
+      order_id: licenseCode,
+      buyer_name: buyerName,
+      buyer_phone: buyerPhone,
+      payment_status: "paid",
+      is_active: true,
+    }]);
+
+    if (!licRes.ok) {
+      console.error("GAGAL INSERT LICENSE:", licRes.text);
+      // Jangan kirim WA kalau DB gagal, biar tidak ada kode nyasar lagi
+      return res.status(500).json({ ok: false, error: "gagal simpan lisensi", detail: licRes.text });
+    }
+
+    // 5. Baru kirim WA kalau DB sudah berhasil
+    const waMessage = `✅ Pembayaran Berhasil! Terima kasih ${buyerName} 🙏
+
+🎉 Selamat! Akses WARUNGADS STUDIO PRO kamu sudah AKTIF.
+
+🔑 KODE AKSES KAMU:
+${licenseCode}
+
+📲 Cara Aktivasi:
+1. Buka https://warungadsstudio.vercel.app/app
+2. Masukkan Kode Akses di atas
+3. Klik AKTIFKAN LISENSI
+
+Simpan kode ini baik-baik ya!`;
+
+    await fetch("https://api.fonnte.com/send", {
+      method: "POST",
+      headers: {
+        Authorization: process.env.FONNTE_TOKEN,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ target: buyerPhone, message: waMessage }),
+    });
+
+    return res.status(200).json({ ok: true, license: licenseCode, order_id: orderId });
   } catch (e) {
     console.error(e);
-    return res.status(200).json({ ok: true, note: 'received' });
+    return res.status(500).json({ ok: false, error: e.message });
   }
-};
+}
