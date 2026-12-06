@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
-  <title>WARUNGADS STUDIO PRO™ v7.3 — Jepret Kamera AI, Food Reels MP4 &amp; Ojol Profit Engine</title>
+  <title>WARUNGADS STUDIO PRO™ v8.0 — Jepret Kamera AI, Food Reels MP4 &amp; Ojol Profit Engine</title>
   <meta name="description" content="Jepret langsung foto makanan dari HP atau upload dari galeri, sulap jadi Poster & Video Reels MP4 HD Bersuara dalam 30 Detik. Dilengkapi Live Kamera AI, DSLR Bokeh Fokus Piring, 4 Template Iklan, Efek Sensorik, Dual-Mode Download & Share, Generator Caption & Kalkulator Anti Boncos Ojol.">
   <meta name="theme-color" content="#0b0c10">
   <meta name="mobile-web-app-capable" content="yes">
@@ -13,8 +13,9 @@
 
   <!-- PWA Manifest & Icons -->
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23ee1d23'/%3E%3Cstop offset='100%25' stop-color='%23ff6a00'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='44' fill='url(%23g)'/%3E%3Ctext x='96' y='132' font-family='Poppins,sans-serif' font-size='108' font-weight='900' text-anchor='middle' fill='%23ffffff'%3EW%3C/text%3E%3C/svg%3E">
-  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="/app/icons/favicon-48.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/app/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/app/icons/apple-touch-icon.png">
 
   <!-- Pre-Paint Theme Bootloader -->
   <script>
@@ -772,7 +773,7 @@
   <main id="appMainWrap" class="max-w-7xl mx-auto px-3 sm:px-5 pt-4 pb-20">
     <nav class="main-tabs" role="tablist" aria-label="Navigasi Mode Studio">
       <button type="button" role="tab" aria-selected="true" data-tab="reels" class="tab-btn active">
-        <span>🎬</span><span>Video Reels v7</span>
+        <span>🎬</span><span>Video Reels</span>
       </button>
       <button type="button" role="tab" aria-selected="false" data-tab="poster" class="tab-btn">
         <span>🖼️</span><span>Poster Promo</span>
@@ -944,6 +945,18 @@
               Sentuh area makanan di layar preview agar piring tetap 100% tajam sementara meja/dapur ngeblur lembut.
             </p>
           </div>
+          <div class="mt-3">
+            <div class="flex items-center justify-between text-xs font-bold mb-1">
+              <span>🍽️ Ukuran Foto Makanan</span>
+              <span id="photoSizeVal" class="text-accent">Otomatis 100%</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mb-2" id="photoFitButtons">
+              <button type="button" data-fit="auto" class="option-card active">✨ Otomatis Proporsional<span class="block text-[10px] text-muted mt-0.5">Foto utuh, pas di atas teks</span></button>
+              <button type="button" data-fit="cover" class="option-card">🔍 Penuh Layar<span class="block text-[10px] text-muted mt-0.5">Foto memenuhi poster</span></button>
+            </div>
+            <input id="photoSizeSlider" type="range" min="60" max="130" step="5" value="100" class="w-full wa-slider cursor-pointer" aria-label="Ukuran foto makanan">
+            <p class="text-[11px] text-muted mt-1">Mode Otomatis menampilkan seluruh foto (cocok untuk 2 menu berdampingan) tanpa tertutup harga. Geser untuk memperkecil/memperbesar objek.</p>
+          </div>
         </div>
 
         <!-- CARD 3: 4 TEMPLATE LAYOUT IKLAN -->
@@ -976,7 +989,7 @@
         <!-- CARD 4A: EFEK VIDEO REELS -->
         <div id="reelsControlsCard" class="card">
           <div class="flex items-center justify-between gap-2 mb-2.5">
-            <h2 class="text-xs font-extrabold uppercase tracking-wider text-muted">4. Efek Video Reels Sensorik v7.3</h2>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-muted">4. Efek Video Reels Sensorik</h2>
             <span class="text-[11px] font-bold text-success">Tap-to-Anchor Aktif</span>
           </div>
 
@@ -1073,6 +1086,18 @@
                 <button id="btnVoiceDel" type="button" class="pill-btn" disabled>🗑️ Hapus</button>
               </div>
             </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+            <div>
+              <label for="voiceFx" class="block text-xs font-bold text-muted mb-1">🎚️ Karakter Suara Promo</label>
+              <select id="voiceFx" class="input-field">
+                <option value="cinema" selected>🎬 Sinematik (hangat + gema hall)</option>
+                <option value="trailer">🎞️ Trailer Film (berat + gema megah)</option>
+                <option value="radio">📻 Penyiar Radio (jelas & bertenaga)</option>
+                <option value="natural">🙂 Natural (bersih apa adanya)</option>
+              </select>
+            </div>
+            <label class="toggle-row" style="align-self:end"><span>🧹 Peredam Bising (kipas, motor, dapur)</span><input id="voiceDenoise" type="checkbox" checked></label>
           </div>
           <p id="voiceStatus" class="text-xs text-muted mt-2"></p>
         </div>
@@ -1379,7 +1404,7 @@
             <div class="flex justify-between items-center gap-2">
               <span class="text-muted font-semibold">Order ID Aktif</span>
               <code id="vipAccountCode" class="px-2 py-0.5 rounded-lg font-mono text-xs font-extrabold text-accent"
-                    style="background-color: var(--surface-3);">MASTER-OWNER-2026</code>
+                    style="background-color: var(--surface-3);">-</code>
             </div>
           </div>
         </div>
@@ -1508,18 +1533,31 @@
     // =========================================================================
     if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
       window.addEventListener("load", () => {
-        let swRefreshing = false;
-        navigator.serviceWorker.addEventListener("controllerchange", () => {
-          if (swRefreshing) return;
-          swRefreshing = true;
-          window.location.reload();
-        });
-
-        navigator.serviceWorker.register("/sw.js").then((reg) => {
-          reg.update().catch(() => {});
-        }).catch(() => {});
+        navigator.serviceWorker.register("/sw.js", { scope: "/app" }).then((reg) => { reg.update().catch(() => {}); }).catch(() => {});
       });
     }
+
+    // ===== PWA: tombol "Pasang Aplikasi" (Android/Chrome) + panduan iPhone =====
+    (() => {
+      const standalone = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      let deferred = null;
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.id = "btnInstallPwa"; btn.textContent = "📲 Pasang Aplikasi";
+      btn.style.cssText = "position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;display:none;padding:10px 14px;border-radius:999px;font:800 13px Inter,sans-serif;color:#111;background:linear-gradient(135deg,#ffeb3b,#ff6a00);box-shadow:0 10px 26px rgba(0,0,0,.45);border:0";
+      const close = document.createElement("span"); close.textContent = " ✕"; close.style.cssText = "margin-left:6px;opacity:.6"; btn.appendChild(close);
+      document.addEventListener("DOMContentLoaded", () => document.body.appendChild(btn));
+      const hideFor7d = () => { try { localStorage.setItem("warungads_pwa_hide", String(Date.now() + 7 * 864e5)); } catch (_) {} btn.style.display = "none"; };
+      const hidden = () => { try { return Number(localStorage.getItem("warungads_pwa_hide") || 0) > Date.now(); } catch (_) { return false; } };
+      window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; if (!standalone() && !hidden()) btn.style.display = "inline-flex"; });
+      btn.addEventListener("click", async (e) => {
+        if (e.target === close) { hideFor7d(); return; }
+        if (deferred) { deferred.prompt(); const r = await deferred.userChoice.catch(() => null); deferred = null; btn.style.display = "none"; if (r && r.outcome === "accepted") showToast("✅ WarungAds dipasang! Buka dari ikon di layar utama HP."); return; }
+        showToast("📲 iPhone: ketuk tombol Bagikan (kotak panah) di Safari → pilih 'Tambah ke Layar Utama'.");
+      });
+      window.addEventListener("appinstalled", () => { btn.style.display = "none"; });
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+      window.addEventListener("load", () => { if (isIOS && !standalone() && !hidden()) btn.style.display = "inline-flex"; });
+    })();
 
     // =========================================================================
     // A. KONFIGURASI TRIAL & SUPABASE VIP GATE
@@ -1528,8 +1566,7 @@
     const MAX_TRIAL_DOWNLOADS = 1;
     let REELS_DURATION = 10.0; // bisa diubah 7/10/12/15 detik dari menu Durasi Video
 
-    const SUPABASE_URL = "https://ddvzzbglqbngyrexdbno.supabase.co";
-    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRkdnp6YmdscWJuZ3lyZXhkYm5vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3MjQyOTEsImV4cCI6MjExMDMwMDI5MX0.79mOViRP_Id_zPjSBak-beEAYUYBxlqaQn2ncwmQ6_c";
+    // Lisensi dicek lewat server (/api/verify-license) — tidak ada kunci database di aplikasi
     const CHECKOUT_URL = "https://digitalflash.orderhero.id/form/warung-studio-ads";
 
     async function cekLisensiSupabase(inputKode) {
@@ -1540,26 +1577,17 @@
         .toUpperCase();
 
       if (!cleanCode) return { valid: false, message: "Masukkan Order ID terlebih dahulu." };
-      if (["MASTER-OWNER-2026", "DEV-WARUNGADS-MASTER"].includes(cleanCode)) {
-        return { valid: true, buyerName: "Owner VIP", code: cleanCode };
-      }
 
-      const url = `${SUPABASE_URL}/rest/v1/warungads_licenses?order_id=eq.${encodeURIComponent(cleanCode)}&select=order_id,buyer_name,payment_status,is_active`;
-      const response = await fetch(url, {
-        method: "GET",
-        headers: {
-          "apikey": SUPABASE_ANON_KEY,
-          "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
-          "Content-Type": "application/json"
-        }
+      const response = await fetch("/api/verify-license", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: cleanCode })
       });
-
-      if (!response.ok) throw new Error("Gagal menghubungi server lisensi. Periksa koneksi internet Anda.");
-      const data = await response.json();
-      if (Array.isArray(data) && data.length > 0 && data[0].is_active) {
-        return { valid: true, buyerName: data[0].buyer_name || "Member VIP", code: data[0].order_id };
-      }
-      return { valid: false, message: "Order ID belum terdaftar atau pembayaran belum lunas." };
+      let data = null; try { data = await response.json(); } catch (_) {}
+      if (response.status === 429 && data) return { valid: false, message: data.message };
+      if (!response.ok || !data) throw new Error("Gagal menghubungi server lisensi. Periksa koneksi internet Anda.");
+      if (data.valid) return { valid: true, buyerName: data.buyerName || "Member VIP", code: data.code || cleanCode };
+      return { valid: false, message: data.message || "Order ID belum terdaftar atau pembayaran belum lunas." };
     }
 
     // =========================================================================
@@ -1642,7 +1670,7 @@
       isExporting: false,
       posterRatio: "4:5",
       foodGrade: "gurih",
-      bokehBlur: 6,
+      bokehBlur: 6, photoFit: "auto", photoScale: 1,
       layout: "flashSale",
       captionStyle: "meta",
       cameraMode: "whipZoom",
@@ -1656,7 +1684,7 @@
       promoPrice: "Rp 24.500",
       cta: "Order Sekarang • WA 0812-3456-7890",
       ojols: ["gofood", "grabfood", "shopeefood", "halal"],
-      cine: new Set(["assemble", "glitch"]), music: "auto", voice: null, voiceId: 0,
+      cine: new Set(["assemble", "glitch"]), music: "auto", voice: null, voiceId: 0, voiceSrc: null, voiceFx: "cinema", voiceDenoise: true,
       img: null,
       imgVersion: 0,
       activeSample: "nasgor"
@@ -1784,6 +1812,18 @@
       $("vipModal").classList.add("hidden");
     }
 
+    // Cek ulang status VIP tersimpan ke server lisensi (cegah VIP palsu dari localStorage / kode lama)
+    window.addEventListener("load", () => {
+      setTimeout(async () => {
+        if (!state.vip) return;
+        const code = state.vip && state.vip.code;
+        try {
+          const res = code ? await cekLisensiSupabase(code) : { valid: false };
+          if (!res.valid) { logoutVip.silent = true; try { logoutVip(); } finally { logoutVip.silent = false; } showToast("🔒 Akses VIP perlu diaktifkan ulang. Masukkan Order ID Anda."); }
+        } catch (_) { /* offline: biarkan VIP tetap aktif, dicek lagi saat online */ }
+      }, 1500);
+    });
+
     function promptLogoutVip() {
       if (!state.vip) return;
       $("logoutConfirmModal").classList.remove("hidden");
@@ -1801,7 +1841,7 @@
       $("inLicenseCode").value = "";
       startTrialTimer();
       renderCurrentView();
-      showToast("👋 Berhasil logout dari akun VIP.");
+      if (!logoutVip.silent) showToast("👋 Berhasil logout dari akun VIP.");
     }
 
     // =========================================================================
@@ -2771,7 +2811,31 @@
       return lines.length;
     }
 
+    let backdropC = null, backdropKey = "";
+    function photoBackdrop() { // latar buram kecil dari foto yang sama (murah digambar tiap frame)
+      const img = state.img, key = [state.imgVersion, state.foodGrade].join("|");
+      if (backdropC && backdropKey === key) return backdropC;
+      const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, k = 140 / Math.max(iw, ih);
+      backdropC = backdropC || document.createElement("canvas"); backdropC.width = Math.max(2, Math.round(iw * k)); backdropC.height = Math.max(2, Math.round(ih * k));
+      const g = backdropC.getContext("2d"), grade = FOOD_GRADES[state.foodGrade] || FOOD_GRADES.gurih;
+      g.filter = `${grade.filter} blur(6px) brightness(0.62) saturate(1.15)`; g.drawImage(img, -8, -8, backdropC.width + 16, backdropC.height + 16); g.filter = "none";
+      backdropKey = key; return backdropC;
+    }
+    const fitScratch = document.createElement("canvas"), fitScratchCtx = fitScratch.getContext("2d");
     function drawImageCoverWithBokeh(c, W, H, photoH, t, isReels, opt) {
+      const box = opt && opt.box && state.photoFit === "auto" ? opt.box : null;
+      if (box && state.img) {
+        // 1) latar: foto yang sama, buram & gelap, memenuhi area (tidak ada bidang kosong)
+        const iw0 = state.img.naturalWidth || state.img.width, ih0 = state.img.naturalHeight || state.img.height;
+        const bs = Math.max(W / iw0, photoH / ih0) * 1.08, bd = photoBackdrop();
+        c.save(); c.beginPath(); c.rect(0, 0, W, photoH); c.clip(); c.drawImage(bd, (W - iw0 * bs) / 2, (photoH - ih0 * bs) / 2, iw0 * bs, ih0 * bs); c.restore();
+        // 2) foto utuh dengan ukuran proporsional di dalam kotak, tepinya dilembutkan
+        if (fitScratch.width !== W || fitScratch.height !== photoH) { fitScratch.width = W; fitScratch.height = photoH; }
+        fitScratchCtx.clearRect(0, 0, W, photoH);
+        drawImageCoverWithBokeh(fitScratchCtx, W, H, photoH, t, isReels, Object.assign({}, opt, { box: null, fitBox: box }));
+        c.drawImage(fitScratch, 0, 0);
+        return;
+      }
       const img = state.img;
       if (!img) return;
       const iw = img.naturalWidth || img.width;
@@ -2788,11 +2852,12 @@
       }
 
       if (opt && opt.zoom != null) zoom = opt.zoom;
-      const baseScale = Math.max(W / iw, photoH / ih) * zoom;
+      const fb = opt && opt.fitBox;
+      const baseScale = fb ? Math.min(fb.w / iw, fb.h / ih, Math.max(W / iw, photoH / ih)) * zoom * state.photoScale : Math.max(W / iw, photoH / ih) * zoom * (state.photoFit === "cover" ? Math.max(1, state.photoScale) : 1);
       const dw = iw * baseScale;
       const dh = ih * baseScale;
-      const dx = (W - dw) / 2;
-      const dy = (photoH - dh) / 2;
+      const dx = fb ? fb.x + (fb.w - dw) / 2 : (W - dw) / 2;
+      const dy = fb ? fb.y + (fb.h - dh) / 2 : (photoH - dh) / 2;
       const grade = FOOD_GRADES[state.foodGrade] || FOOD_GRADES.gurih;
 
       c.save();
@@ -2838,6 +2903,15 @@
       if (grade.tint && grade.tint !== "rgba(0,0,0,0)") {
         c.fillStyle = grade.tint;
         c.fillRect(0, 0, W, photoH);
+      }
+      if (fb) { // lembutkan tepi foto agar menyatu dengan latar buram
+        const fe = Math.min(dw, dh) * 0.09; c.globalCompositeOperation = "destination-in";
+        const gx = c.createLinearGradient(dx, 0, dx + dw, 0); const fx0 = dx > 1 ? fe / dw : 0, fx1 = dx + dw < W - 1 ? fe / dw : 0;
+        gx.addColorStop(0, fx0 ? "rgba(0,0,0,0)" : "#000"); gx.addColorStop(Math.max(0.001, fx0), "#000"); gx.addColorStop(Math.min(0.999, 1 - fx1), "#000"); gx.addColorStop(1, fx1 ? "rgba(0,0,0,0)" : "#000");
+        c.fillStyle = gx; c.fillRect(0, 0, W, photoH);
+        const gy = c.createLinearGradient(0, dy, 0, dy + dh); const fy0 = dy > 1 ? fe / dh : 0, fy1 = dy + dh < photoH - 1 ? fe / dh : 0;
+        gy.addColorStop(0, fy0 ? "rgba(0,0,0,0)" : "#000"); gy.addColorStop(Math.max(0.001, fy0), "#000"); gy.addColorStop(Math.min(0.999, 1 - fy1), "#000"); gy.addColorStop(1, fy1 ? "rgba(0,0,0,0)" : "#000");
+        c.fillStyle = gy; c.fillRect(0, 0, W, photoH); c.globalCompositeOperation = "source-over";
       }
       c.restore();
     }
@@ -3030,13 +3104,16 @@ function drawScene(c, W, H, t, opts = {}) {
       c.restore();
       const _bp = (isReels ? 76 : 44) * scale, _oj = H - _bp - 54 * z * scale, _pr = _oj - 76 * z * scale, _op = _pr - (state.oldPrice ? 54 : 30) * z * scale, _sb = _op - (state.subcopy ? 40 : 14) * z * scale;
       const kafeCardY = _sb - 46 * z * scale - (titleLines - 1) * 42 * z * scale - 44 * z * scale;
+      const _textTop = isKafe ? kafeCardY : _sb - 46 * z * scale - (titleLines - 1) * 42 * z * scale - 34 * scale;
+      const _boxTop = (state.badgeTop ? 122 : 40) * scale, _boxBot = isSplit ? photoH - 12 * scale : Math.max(_boxTop + H * 0.3, _textTop - 10 * scale);
+      const fitBox = { x: 18 * scale, y: _boxTop, w: W - 36 * scale, h: _boxBot - _boxTop };
 
       c.fillStyle = isKafe ? "#f8fafc" : "#0b0c10";
       c.fillRect(0, 0, W, H);
 
       const useTiles = isReels && state.cine.has("assemble") && t < 1.7, aX = state.anchor.x * W, aY = state.anchor.y * H;
-      if (useTiles) { const tc = tileCanvasFor(W, photoH); tc.getContext("2d").clearRect(0, 0, W, photoH); drawImageCoverWithBokeh(tc.getContext("2d"), W, H, photoH, t, true); c.drawImage(tc, 0, 0); cineIn(c, { sharp: tc }, W, photoH, scale, t, aX, aY); }
-      else drawImageCoverWithBokeh(c, W, H, photoH, t, isReels);
+      if (useTiles) { const tc = tileCanvasFor(W, photoH); tc.getContext("2d").clearRect(0, 0, W, photoH); drawImageCoverWithBokeh(tc.getContext("2d"), W, H, photoH, t, true, { box: fitBox }); c.drawImage(tc, 0, 0); cineIn(c, { sharp: tc }, W, photoH, scale, t, aX, aY); }
+      else drawImageCoverWithBokeh(c, W, H, photoH, t, isReels, { box: fitBox });
       drawCulinaryFX(c, W, H, isReels ? t : 1.65);
 
       if (isSplit) {
@@ -3339,7 +3416,7 @@ function drawScene(c, W, H, t, opts = {}) {
         imgV: state.imgVersion,
         ratio: includeRatio ? state.posterRatio : "9:16",
         grade: state.foodGrade,
-        bokeh: state.bokehBlur,
+        bokeh: state.bokehBlur, pfit: state.photoFit, pscale: state.photoScale,
         layout: state.layout,
         fx: state.fx,
         cam: state.cameraMode,
@@ -3351,7 +3428,7 @@ function drawScene(c, W, H, t, opts = {}) {
         oldP: state.oldPrice,
         promoP: state.promoPrice,
         cta: state.cta,
-        ojols: state.ojols, cine: [...state.cine], music: musicTheme(), voice: state.voiceId
+        ojols: state.ojols, cine: [...state.cine], music: musicTheme(), voice: state.voiceId, vfx: state.voiceFx
       });
     }
 
@@ -3709,12 +3786,58 @@ function drawScene(c, W, H, t, opts = {}) {
         bell(cut, 93, 0.15); bell(cut + 0.05, 100, 0.1); groove(cut, 124, 2, 0.95);
       }
     }
+    /* ===== STUDIO SUARA: peredam bising (spectral gating) + karakter suara sinematik ===== */
+    const VOICE_FX = {
+      natural: { rate: 1, hp: 80, low: [150, 0], mud: [-1.5], pres: [3000, 2], air: [10000, 1], comp: [-20, 3], gain: 1.15, wet: 0, ir: 0 },
+      radio: { rate: 1, hp: 130, low: [160, -1], mud: [-3], pres: [3400, 5], air: [8500, 3], comp: [-28, 6], gain: 1.6, wet: 0, ir: 0 },
+      cinema: { rate: 1, hp: 70, low: [140, 4], mud: [-3], pres: [3000, 3], air: [10500, 2.5], comp: [-26, 4.5], gain: 1.5, wet: 0.2, ir: 2.2 },
+      trailer: { rate: 0.93, hp: 60, low: [120, 6.5], mud: [-4], pres: [2600, 3], air: [10000, 2], comp: [-28, 5], gain: 1.55, wet: 0.27, ir: 3.0 }
+    };
+    const voiceRate = () => (VOICE_FX[state.voiceFx] || VOICE_FX.cinema).rate;
+    const voiceLen = () => state.voice ? state.voice.duration / voiceRate() : 0;
+    function makeHallIR(ac, sec) {
+      const sr = ac.sampleRate, n = Math.max(1, Math.floor(sr * sec)), ir = ac.createBuffer(2, n, sr), pre = Math.floor(sr * 0.022);
+      for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0;
+        for (let i = pre; i < n; i++) { const t = (i - pre) / sr, env = Math.pow(1 - (i - pre) / (n - pre), 2.2) * Math.exp(-t * 1.6); lp += ((Math.random() * 2 - 1) - lp) * (0.55 - 0.35 * t / sec); d[i] = lp * env; } }
+      return ir;
+    }
+    function voiceChain(ac, dest) {
+      const f = VOICE_FX[state.voiceFx] || VOICE_FX.cinema, mk = (type, fr, g, q) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = fr; if (g !== undefined) b.gain.value = g; if (q) b.Q.value = q; return b; };
+      const hp = mk("highpass", f.hp, undefined, 0.7), low = mk("lowshelf", f.low[0], f.low[1]), mud = mk("peaking", 320, f.mud[0], 1.1), pres = mk("peaking", f.pres[0], f.pres[1], 0.9), air = mk("highshelf", f.air[0], f.air[1]);
+      const ess = mk("peaking", 6800, -2.5, 2.5), comp = ac.createDynamicsCompressor(); comp.threshold.value = f.comp[0]; comp.ratio.value = f.comp[1]; comp.knee.value = 8; comp.attack.value = 0.006; comp.release.value = 0.18;
+      const mg = ac.createGain(); mg.gain.value = f.gain;
+      hp.connect(low).connect(mud).connect(pres).connect(air).connect(ess).connect(comp).connect(mg); mg.connect(dest);
+      if (f.wet > 0) { const cv = ac.createConvolver(), wg = ac.createGain(), tone = mk("lowpass", 5200); cv.buffer = makeHallIR(ac, f.ir); wg.gain.value = f.wet; mg.connect(tone).connect(cv).connect(wg).connect(dest); }
+      return hp;
+    }
+    function fftInPlace(re, im) {
+      const n = re.length;
+      for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+      for (let len = 2; len <= n; len <<= 1) { const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+        for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++) { const a = i + k, b = a + len / 2, xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr; re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi; const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr; } } }
+    }
+    function denoiseVoice(x) { // spectral gating: profil bising diambil dari bagian paling hening
+      const N = 1024, H = 512, nb = N / 2 + 1, win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = Math.sqrt(0.5 - 0.5 * Math.cos(2 * Math.PI * i / N));
+      const frames = Math.max(1, Math.ceil((x.length - N) / H) + 1), mags = [], specs = [], energy = new Float32Array(frames);
+      for (let f = 0; f < frames; f++) { const re = new Float32Array(N), im = new Float32Array(N), o = f * H;
+        for (let i = 0; i < N; i++) re[i] = (x[o + i] || 0) * win[i]; fftInPlace(re, im);
+        const m = new Float32Array(nb); let e = 0; for (let k = 0; k < nb; k++) { m[k] = Math.hypot(re[k], im[k]); e += m[k]; } mags.push(m); specs.push([re, im]); energy[f] = e; }
+      const order = Array.from(energy.keys()).sort((a, b) => energy[a] - energy[b]), q = Math.max(3, Math.floor(frames * 0.12)), noise = new Float32Array(nb);
+      for (let j = 0; j < q && j < frames; j++) { const m = mags[order[j]]; for (let k = 0; k < nb; k++) noise[k] += m[k] / q; }
+      const out = new Float32Array(x.length + N), prev = new Float32Array(nb).fill(1);
+      for (let f = 0; f < frames; f++) { const [re, im] = specs[f], m = mags[f];
+        for (let k = 0; k < nb; k++) { const snr = m[k] / (noise[k] * 1.8 + 1e-9); let g = snr <= 1 ? 0.06 : Math.max(0.06, 1 - 1 / (snr * snr)); g = Math.max(g, prev[k] * 0.55); prev[k] = g;
+          re[k] *= g; im[k] *= g; if (k > 0 && k < N / 2) { re[N - k] = re[k]; im[N - k] = -im[k]; } }
+        for (let i = 0; i < N; i++) im[i] = -im[i]; fftInPlace(re, im);
+        const o = f * H; for (let i = 0; i < N; i++) out[o + i] += (re[i] / N) * win[i]; }
+      return out.subarray(0, x.length);
+    }
     function scheduleFullMix(ac, dest, dur) {
       const t0 = ac.currentTime, bed = ac.createGain(); bed.connect(dest); bed.gain.setValueAtTime(1, t0);
       const v = state.voice;
-      if (v) { const vs = VOICE_AT, ve = Math.min(dur, vs + v.duration);
+      if (v) { const vs = VOICE_AT, ve = Math.min(dur, vs + voiceLen());
         bed.gain.setValueAtTime(1, t0 + Math.max(0, vs - 0.15)); bed.gain.linearRampToValueAtTime(0.28, t0 + vs); bed.gain.setValueAtTime(0.28, t0 + ve); bed.gain.linearRampToValueAtTime(1, t0 + Math.min(dur, ve + 0.3));
-        const src = ac.createBufferSource(), vg = ac.createGain(); src.buffer = v; vg.gain.value = 1.0; src.connect(vg).connect(dest); src.start(t0 + vs); src.stop(t0 + dur); }
+        const src = ac.createBufferSource(); src.buffer = v; src.playbackRate.value = voiceRate(); src.connect(voiceChain(ac, dest)); src.start(t0 + vs); src.stop(t0 + dur); }
       const theme = musicTheme();
       if (theme) { const mb = ac.createGain(); mb.gain.setValueAtTime(0.0001, t0); mb.gain.linearRampToValueAtTime(0.9, t0 + 0.08); mb.gain.setValueAtTime(0.9, t0 + Math.max(0.1, dur - 0.6)); mb.gain.linearRampToValueAtTime(0.0001, t0 + dur); mb.connect(bed); scheduleMusic(ac, mb, theme, dur); }
       if (state.audioPreset !== "mute") scheduleCulinaryAudio(ac, bed, state.audioPreset, dur);
@@ -4271,6 +4394,19 @@ function drawScene(c, W, H, t, opts = {}) {
       updateCaptionsAndCro();
       renderCurrentView();
     });
+    document.querySelectorAll("#photoFitButtons button").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.photoFit = b.dataset.fit;
+        document.querySelectorAll("#photoFitButtons button").forEach((x) => x.classList.toggle("active", x === b));
+        $("photoSizeVal").textContent = `${state.photoFit === "auto" ? "Otomatis" : "Penuh"} ${Math.round(state.photoScale * 100)}%`;
+        clearCachedReels(); renderCurrentView();
+      });
+    });
+    $("photoSizeSlider").addEventListener("input", (e) => {
+      state.photoScale = (Number(e.target.value) || 100) / 100;
+      $("photoSizeVal").textContent = `${state.photoFit === "auto" ? "Otomatis" : "Penuh"} ${Math.round(state.photoScale * 100)}%`;
+      clearCachedReels(); renderCurrentView();
+    });
     document.querySelectorAll("#layoutButtons button").forEach((b) => {
       b.addEventListener("click", () => {
         state.layout = b.dataset.layout;
@@ -4299,17 +4435,17 @@ function drawScene(c, W, H, t, opts = {}) {
       if (!quiet) showToast(`⏱️ Durasi video ${d} detik.`);
     }
     function fitDurationToVoice() {
-      if (!state.voice) return; const need = VOICE_AT + state.voice.duration + 1.0;
+      if (!state.voice) return; const need = VOICE_AT + voiceLen() + 1.0;
       if (need <= REELS_DURATION) return; const d = [7, 10, 12, 15].find((x) => x >= need) || 15;
       setReelsDuration(d, true); showToast(`⏱️ Durasi video otomatis jadi ${d} detik agar suara promo masuk utuh.`);
     }
     $("reelsDur").addEventListener("change", (e) => {
       setReelsDuration(Number(e.target.value) || 10);
-      if (state.voice && VOICE_AT + state.voice.duration > REELS_DURATION - 0.2) showToast(`⚠️ Suara promo ${state.voice.duration.toFixed(1)} dtk lebih panjang dari video, ujungnya akan terpotong.`);
+      if (state.voice && VOICE_AT + voiceLen() > REELS_DURATION - 0.2) showToast(`⚠️ Suara promo ${voiceLen().toFixed(1)} dtk lebih panjang dari video, ujungnya akan terpotong.`);
     });
     function voiceHint() {
       const st = $("voiceStatus"); if (!st) return;
-      if (state.voice) { st.textContent = `✅ Suara promo ${state.voice.duration.toFixed(1)} detik siap (video ${REELS_DURATION} detik), masuk mulai detik ${VOICE_AT}. Musik otomatis mengecil saat Anda bicara.`; return; }
+      if (state.voice) { st.textContent = `✅ Suara promo ${voiceLen().toFixed(1)} detik siap (video ${REELS_DURATION} detik), masuk mulai detik ${VOICE_AT}. Musik otomatis mengecil saat Anda bicara.`; return; }
       const ojol = (state.ojols.find((o) => o !== "halal") || "gofood").replace("gofood", "GoFood").replace("grabfood", "GrabFood").replace("shopeefood", "ShopeeFood");
       st.textContent = `Contoh naskah: "${state.menuName || "Menu andalan kami"}, cuma ${state.promoPrice || "harga promo"}! Pesan sekarang di ${ojol}!"`;
     }
@@ -4321,20 +4457,30 @@ function drawScene(c, W, H, t, opts = {}) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) throw new Error("no-webaudio");
       const ac = new AC(); let buf;
       try { buf = await ac.decodeAudioData(await blob.arrayBuffer()); } finally { try { ac.close(); } catch (_) {} }
-      const sr = buf.sampleRate, ch0 = buf.getChannelData(0), ch1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : ch0;
-      let peak = 0; for (let i = 0; i < ch0.length; i++) peak = Math.max(peak, Math.abs(ch0[i]), Math.abs(ch1[i]));
-      if (peak < 0.01) throw new Error("silent");
-      const thr = peak * 0.08; let a = 0, b = ch0.length - 1;
-      while (a < b && Math.abs(ch0[a]) < thr && Math.abs(ch1[a]) < thr) a++;
-      while (b > a && Math.abs(ch0[b]) < thr && Math.abs(ch1[b]) < thr) b--;
-      a = Math.max(0, a - Math.round(sr * 0.06)); b = Math.min(ch0.length - 1, b + Math.round(sr * 0.15));
-      const len = Math.min(b - a + 1, Math.round(sr * VOICE_MAX)), out = new AudioBuffer({ length: len, numberOfChannels: 2, sampleRate: sr });
-      const gain = 0.92 / peak, fadeN = Math.min(len, Math.round(sr * 0.08)), o0 = out.getChannelData(0), o1 = out.getChannelData(1);
-      for (let i = 0; i < len; i++) { const f = i > len - fadeN ? (len - i) / fadeN : 1, m = (ch0[a + i] + ch1[a + i]) * 0.5 * gain * f; o0[i] = m; o1[i] = m; }
-      state.voice = out; state.voiceId++; clearCachedReels(); voiceHint(); setVoiceButtons(false); setTimeout(fitDurationToVoice, 1600);
-      const cut = (b - a + 1) > len ? ` (dipotong ke ${VOICE_MAX.toFixed(1)} dtk)` : "";
-      showToast(`🎙️ Suara promo tersimpan${cut}. Tekan 🔊 Tes Suara untuk dengar hasil campuran.`);
+      const ch0 = buf.getChannelData(0), ch1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : ch0, mono = new Float32Array(ch0.length);
+      for (let i = 0; i < mono.length; i++) mono[i] = (ch0[i] + ch1[i]) * 0.5;
+      state.voiceSrc = { data: mono, sr: buf.sampleRate };
+      processVoice(true);
     }
+    function processVoice(announce) {
+      const src = state.voiceSrc; if (!src) return; const sr = src.sr;
+      let pk0 = 0; for (let i = 0; i < src.data.length; i++) pk0 = Math.max(pk0, Math.abs(src.data[i]));
+      if (pk0 < 0.01) throw new Error("silent");
+      const x = state.voiceDenoise ? denoiseVoice(src.data) : src.data;
+      let peak = 0; for (let i = 0; i < x.length; i++) peak = Math.max(peak, Math.abs(x[i]));
+      const thr = peak * 0.08; let a = 0, b = x.length - 1;
+      while (a < b && Math.abs(x[a]) < thr) a++;
+      while (b > a && Math.abs(x[b]) < thr) b--;
+      a = Math.max(0, a - Math.round(sr * 0.06)); b = Math.min(x.length - 1, b + Math.round(sr * 0.15));
+      const len = Math.min(b - a + 1, Math.round(sr * VOICE_MAX * voiceRate())), out = new AudioBuffer({ length: len, numberOfChannels: 2, sampleRate: sr });
+      const gain = 0.9 / peak, fadeN = Math.min(len, Math.round(sr * 0.08)), o0 = out.getChannelData(0), o1 = out.getChannelData(1);
+      for (let i = 0; i < len; i++) { const f = (i < 64 ? i / 64 : 1) * (i > len - fadeN ? (len - i) / fadeN : 1), m = x[a + i] * gain * f; o0[i] = m; o1[i] = m; }
+      state.voice = out; state.voiceId++; clearCachedReels(); voiceHint(); setVoiceButtons(false); setTimeout(fitDurationToVoice, announce ? 1600 : 0);
+      if (announce) { const cut = (b - a + 1) > len ? ` (dipotong ke ${VOICE_MAX.toFixed(1)} dtk)` : "";
+        showToast(`🎙️ Suara promo tersimpan${cut}${state.voiceDenoise ? " & bising diredam" : ""}. Tekan ▶️ Dengar atau 🔊 Tes Suara.`); }
+    }
+    $("voiceFx").addEventListener("change", (e) => { state.voiceFx = e.target.value; if (state.voiceSrc) { try { processVoice(false); } catch (_) {} } clearCachedReels(); voiceHint(); });
+    $("voiceDenoise").addEventListener("change", (e) => { state.voiceDenoise = e.target.checked; if (state.voiceSrc) { try { processVoice(false); showToast(e.target.checked ? "🧹 Peredam bising aktif." : "Peredam bising dimatikan."); } catch (_) {} } });
     let voiceRec = null, voiceTimer = 0;
     $("btnVoiceRec").addEventListener("click", async () => {
       if (voiceRec) { voiceRec.stop(); return; }
@@ -4358,9 +4504,11 @@ function drawScene(c, W, H, t, opts = {}) {
     });
     $("btnVoicePlay").addEventListener("click", () => {
       if (!state.voice) return; const AC = window.AudioContext || window.webkitAudioContext; const ac = new AC(), src = ac.createBufferSource();
-      src.buffer = state.voice; src.connect(ac.destination); src.start(); src.onended = () => { try { ac.close(); } catch (_) {} };
+      const lim = ac.createDynamicsCompressor(); lim.threshold.value = -4; lim.ratio.value = 20; lim.connect(ac.destination);
+      src.buffer = state.voice; src.playbackRate.value = voiceRate(); src.connect(voiceChain(ac, lim)); src.start();
+      setTimeout(() => { try { ac.close(); } catch (_) {} }, (voiceLen() + 3.5) * 1000);
     });
-    $("btnVoiceDel").addEventListener("click", () => { state.voice = null; state.voiceId++; clearCachedReels(); voiceHint(); setVoiceButtons(false); showToast("🗑️ Suara promo dihapus."); });
+    $("btnVoiceDel").addEventListener("click", () => { state.voice = null; state.voiceSrc = null; state.voiceId++; clearCachedReels(); voiceHint(); setVoiceButtons(false); showToast("🗑️ Suara promo dihapus."); });
     ["inMenuName", "inPromoPrice"].forEach((id) => { const el = $(id); if (el) el.addEventListener("input", voiceHint); });
     voiceHint();
 
