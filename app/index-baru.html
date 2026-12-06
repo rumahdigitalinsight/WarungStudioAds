@@ -1022,7 +1022,6 @@
           <div class="text-xs font-bold text-muted mb-2">Efek sinematik (bisa digabung):</div>
           <div class="toggle-list px-3 py-1 mb-3">
             <label class="toggle-row"><span>💥 Pecah → Menyatu (kepingan foto &amp; bahan melayang)</span><input id="fxAssemble" type="checkbox" checked></label>
-            <label class="toggle-row"><span>🍯 Tetes Saus Slow-mo</span><input id="fxDrip" type="checkbox" checked></label>
             <label class="toggle-row"><span>⚡ Glitch Flash Transisi</span><input id="fxGlitch" type="checkbox" checked></label>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1625,7 +1624,7 @@
       promoPrice: "Rp 24.500",
       cta: "Order Sekarang • WA 0812-3456-7890",
       ojols: ["gofood", "grabfood", "shopeefood", "halal"],
-      cine: new Set(["assemble", "drip", "glitch"]),
+      cine: new Set(["assemble", "glitch"]),
       img: null,
       imgVersion: 0,
       activeSample: "nasgor"
@@ -2993,6 +2992,12 @@ function drawScene(c, W, H, t, opts = {}) {
       const isSultan = state.layout === "sultan";
       const isKafe = state.layout === "kafe";
       const photoH = isSplit ? Math.round(H * 0.56) : H;
+      const z = isKafe ? 0.78 : 1; // Kafe: blok teks lebih ringkas agar foto kuliner tetap terlihat
+      c.save(); c.font = isSultan ? `800 ${Math.round(38 * scale)}px "Playfair Display", Georgia, serif` : `900 ${Math.round(37 * z * scale)}px Poppins, sans-serif`;
+      const titleLines = (() => { const ws = String(state.menuName || "NAMA MENU PROMO").trim().split(/\s+/); let cur = "", n = 1; for (const wd of ws) { const tst = cur ? cur + " " + wd : wd; if (c.measureText(tst).width > W - 56 * scale && cur) { n++; cur = wd; } else cur = tst; } return Math.min(2, n); })();
+      c.restore();
+      const _bp = (isReels ? 76 : 44) * scale, _oj = H - _bp - 54 * z * scale, _pr = _oj - 76 * z * scale, _op = _pr - (state.oldPrice ? 54 : 30) * z * scale, _sb = _op - (state.subcopy ? 40 : 14) * z * scale;
+      const kafeCardY = _sb - 46 * z * scale - (titleLines - 1) * 42 * z * scale - 44 * z * scale;
 
       c.fillStyle = isKafe ? "#f8fafc" : "#0b0c10";
       c.fillRect(0, 0, W, H);
@@ -3001,7 +3006,6 @@ function drawScene(c, W, H, t, opts = {}) {
       if (useTiles) { const tc = tileCanvasFor(W, photoH); tc.getContext("2d").clearRect(0, 0, W, photoH); drawImageCoverWithBokeh(tc.getContext("2d"), W, H, photoH, t, true); c.drawImage(tc, 0, 0); cineIn(c, { sharp: tc }, W, photoH, scale, t, aX, aY); }
       else drawImageCoverWithBokeh(c, W, H, photoH, t, isReels);
       drawCulinaryFX(c, W, H, isReels ? t : 1.65);
-      if (isReels) cineOver(c, W, photoH, scale, t, aX, aY);
 
       if (isSplit) {
         c.fillStyle = "#11131a";
@@ -3012,8 +3016,8 @@ function drawScene(c, W, H, t, opts = {}) {
         c.fillStyle = topFade;
         c.fillRect(0, photoH - 60 * scale, W, 70 * scale);
       } else if (isKafe) {
-        const cardH = Math.round(H * 0.43);
-        const cardY = H - cardH - 24 * scale;
+        const cardY = kafeCardY;
+        const cardH = H - cardY - 24 * scale;
         c.save();
         drawRoundRect(c, 22 * scale, cardY, W - 44 * scale, cardH, 28 * scale);
         c.fillStyle = "rgba(255,255,255,0.90)";
@@ -3092,12 +3096,12 @@ function drawScene(c, W, H, t, opts = {}) {
       // Blok Teks Promo Bawah
       const bottomPad = (isReels ? 76 : 44) * scale;
       const ctaY = H - bottomPad;
-      const ojolY = ctaY - 54 * scale;
-      const promoBoxH = 74 * scale;
-      const promoY = ojolY - 76 * scale;
-      const oldPriceY = promoY - 54 * scale;
-      const subY = oldPriceY - 40 * scale;
-      const titleY = subY - 46 * scale;
+      const ojolY = ctaY - 54 * z * scale;
+      const promoBoxH = 74 * z * scale;
+      const promoY = ojolY - 76 * z * scale;
+      const oldPriceY = promoY - (state.oldPrice ? 54 : 30) * z * scale;
+      const subY = oldPriceY - (state.subcopy ? 40 : 14) * z * scale;
+      const titleY = subY - 46 * z * scale - (titleLines - 1) * 42 * z * scale;
 
       const textPrimary = isKafe ? "#0f172a" : "#ffffff";
       const textSub = isKafe ? "#334155" : "#e2e8f0";
@@ -3109,7 +3113,7 @@ function drawScene(c, W, H, t, opts = {}) {
       c.fillStyle = isSultan ? "#fef08a" : textPrimary;
       c.font = isSultan
         ? `800 ${Math.round(38 * scale)}px "Playfair Display", Georgia, serif`
-        : `900 ${Math.round(37 * scale)}px Poppins, sans-serif`;
+        : `900 ${Math.round(37 * z * scale)}px Poppins, sans-serif`;
       c.textAlign = "center";
       c.textBaseline = "middle";
       if (!isKafe) {
@@ -3117,14 +3121,14 @@ function drawScene(c, W, H, t, opts = {}) {
         c.shadowBlur = 14 * scale;
         c.shadowOffsetY = 3 * scale;
       }
-      drawWrappedCenteredText(c, state.menuName || "NAMA MENU PROMO", W / 2, titleY, W - 56 * scale, 42 * scale, 2);
+      drawWrappedCenteredText(c, state.menuName || "NAMA MENU PROMO", W / 2, titleY, W - 56 * scale, 42 * z * scale, 2);
       c.restore();
 
       // Subcopy
       if (state.subcopy) {
         c.save();
         c.fillStyle = textSub;
-        c.font = `600 ${Math.round(20 * scale)}px Inter, sans-serif`;
+        c.font = `600 ${Math.round(20 * z * scale)}px Inter, sans-serif`;
         c.textAlign = "center";
         c.textBaseline = "middle";
         c.fillText(state.subcopy, W / 2, subY, W - 64 * scale);
@@ -3134,7 +3138,7 @@ function drawScene(c, W, H, t, opts = {}) {
       // Harga Coret (Kinetic Slash)
       if (state.oldPrice) {
         c.save();
-        c.font = `700 ${Math.round(27 * scale)}px Poppins, sans-serif`;
+        c.font = `700 ${Math.round(27 * z * scale)}px Poppins, sans-serif`;
         c.fillStyle = isKafe ? "#64748b" : "#cbd5e1";
         c.textAlign = "center";
         c.textBaseline = "middle";
@@ -3162,8 +3166,8 @@ function drawScene(c, W, H, t, opts = {}) {
           c.translate(W / 2, promoY);
           c.scale(pop, pop);
 
-          c.font = `900 ${Math.round(48 * scale)}px Poppins, sans-serif`;
-          const pw = Math.max(305 * scale, Math.min(W - 68 * scale, c.measureText(state.promoPrice).width + 82 * scale));
+          c.font = `900 ${Math.round(48 * z * scale)}px Poppins, sans-serif`;
+          const pw = Math.max(305 * z * scale, Math.min(W - 68 * scale, c.measureText(state.promoPrice).width + 82 * z * scale));
 
           drawRoundRect(c, -pw / 2, -promoBoxH / 2, pw, promoBoxH, 18 * scale);
           if (isSultan) {
@@ -3192,14 +3196,14 @@ function drawScene(c, W, H, t, opts = {}) {
       }
 
       // Lencana Ojol
-      badgeRow(c, 22 * scale, ojolY - 23 * scale, W - 44 * scale, scale, 46 * scale);
+      badgeRow(c, (isKafe ? 40 : 22) * scale, ojolY - 23 * z * scale, W - (isKafe ? 80 : 44) * scale, scale * z, 46 * z * scale);
       if (state.ojols.includes("halal")) halalCard(c, W - 22 * scale - 84 * scale, 118 * scale, 84 * scale, scale);
 
       // CTA
       if (state.cta) {
         c.save();
         c.fillStyle = isKafe ? "#b45309" : "#fde047";
-        c.font = `800 ${Math.round(20 * scale)}px Inter, sans-serif`;
+        c.font = `800 ${Math.round(20 * z * scale)}px Inter, sans-serif`;
         c.textAlign = "center";
         c.textBaseline = "middle";
         c.fillText(state.cta, W / 2, ctaY, W - 56 * scale);
@@ -4281,8 +4285,8 @@ function drawScene(c, W, H, t, opts = {}) {
       }
     });
 
-    [["fxAssemble", "assemble"], ["fxDrip", "drip"], ["fxGlitch", "glitch"]].forEach(([id, key]) => {
-      $(id).addEventListener("change", (e) => { if (e.target.checked) state.cine.add(key); else state.cine.delete(key); reelsClock = 0; renderCurrentView(); });
+    [["fxAssemble", "assemble"], ["fxGlitch", "glitch"]].forEach(([id, key]) => {
+      if (!$(id)) return; $(id).addEventListener("change", (e) => { if (e.target.checked) state.cine.add(key); else state.cine.delete(key); reelsClock = 0; renderCurrentView(); });
     });
     document.querySelectorAll("#layoutButtons button").forEach((x) => x.classList.toggle("active", x.dataset.layout === state.layout));
     loadLogos();
