@@ -791,7 +791,7 @@
             <span id="stageHint" class="anchor-pill">👆 Sentuh piring untuk fokus DSLR &amp; titik uap</span>
             <div class="flex items-center gap-1.5 flex-wrap">
               <button id="btnSafeZone" type="button" class="pill-btn" style="padding: 5px 9px; font-size: 11px;">📐 Safe Zone</button>
-              <button id="btnStageTestSfx" type="button" title="Dengar preview efek suara kuliner" class="pill-btn" style="padding: 5px 9px; font-size: 11px;">🔊 Tes SFX</button>
+              <button id="btnStageTestSfx" type="button" title="Dengar musik, suara promo & efek suara" class="pill-btn" style="padding: 5px 9px; font-size: 11px;">🔊 Tes Suara</button>
               <button id="btnPlayPause" type="button" class="pill-btn" style="padding: 5px 9px; font-size: 11px;">⏸️ Pause</button>
             </div>
           </div>
@@ -1039,10 +1039,33 @@
                 <option value="kuahBakar">🍳 Desis Panas + Slam</option>
                 <option value="minumanEs">🧊 Denting Es Batu + Slam</option>
                 <option value="flashSale">⚡ Whoosh + Double Slam</option>
-                <option value="mute">🔇 Tanpa Suara</option>
+                <option value="mute">🔇 Tanpa SFX</option>
               </select>
             </div>
           </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+            <div>
+              <label for="musicTheme" class="block text-xs font-bold text-muted mb-1">🎵 Musik Latar Promo</label>
+              <select id="musicTheme" class="input-field">
+                <option value="auto">✨ Otomatis sesuai template</option>
+                <option value="flashSale">⚡ Flash Sale (semangat, cepat)</option>
+                <option value="sultan">👑 Sultan (elegan, megah)</option>
+                <option value="kafe">☕ Kafe (lo-fi santai)</option>
+                <option value="hero">🎬 Hero (riser sinematik)</option>
+                <option value="off">🔇 Tanpa musik</option>
+              </select>
+            </div>
+            <div>
+              <span class="block text-xs font-bold text-muted mb-1">🎙️ Suara Promo Anda (maks 6 detik)</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button id="btnVoiceRec" type="button" class="pill-btn">🎙️ Rekam</button>
+                <button id="btnVoicePlay" type="button" class="pill-btn" disabled>▶️ Dengar</button>
+                <label class="pill-btn" style="cursor:pointer">📁 Upload<input id="voiceFile" type="file" accept="audio/*" style="display:none"></label>
+                <button id="btnVoiceDel" type="button" class="pill-btn" disabled>🗑️ Hapus</button>
+              </div>
+            </div>
+          </div>
+          <p id="voiceStatus" class="text-xs text-muted mt-2"></p>
         </div>
 
         <!-- CARD 4B: RASIO POSTER HD -->
@@ -1624,7 +1647,7 @@
       promoPrice: "Rp 24.500",
       cta: "Order Sekarang • WA 0812-3456-7890",
       ojols: ["gofood", "grabfood", "shopeefood", "halal"],
-      cine: new Set(["assemble", "glitch"]),
+      cine: new Set(["assemble", "glitch"]), music: "auto", voice: null, voiceId: 0,
       img: null,
       imgVersion: 0,
       activeSample: "nasgor"
@@ -3319,7 +3342,7 @@ function drawScene(c, W, H, t, opts = {}) {
         oldP: state.oldPrice,
         promoP: state.promoPrice,
         cta: state.cta,
-        ojols: state.ojols, cine: [...state.cine]
+        ojols: state.ojols, cine: [...state.cine], music: musicTheme(), voice: state.voiceId
       });
     }
 
@@ -3624,24 +3647,88 @@ function drawScene(c, W, H, t, opts = {}) {
       scheduleBaseAudio(ac, dest, preset, durationSec);
       scheduleFxCues(ac, dest, durationSec);
     }
+    /* ===== MUSIK LATAR PROMO per tema template (disintesis, bebas hak cipta) ===== */
+    const VOICE_AT = 0.35;
+    function musicTheme() { if (state.music === "off") return null; if (state.music !== "auto") return state.music; return ({ flashSale: "flashSale", split: "flashSale", sultan: "sultan", kafe: "kafe", hero: "hero" })[state.layout] || "flashSale"; }
+    function hasAnyAudio() { return state.audioPreset !== "mute" || Boolean(musicTheme()) || Boolean(state.voice); }
+    function scheduleMusic(ac, out, theme, dur) {
+      const t0 = ac.currentTime, N = (m) => 440 * Math.pow(2, (m - 69) / 12), nb = createNoiseBuffer(ac, 1.2);
+      const note = (type, freq, at, len, peak, o = {}) => {
+        if (at >= dur || at < 0) return; len = Math.min(len, dur - at); const a = o.a || 0.006;
+        const osc = ac.createOscillator(), g = ac.createGain(); osc.type = type; osc.frequency.setValueAtTime(freq, t0 + at); if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t0 + at + len); if (o.det) osc.detune.value = o.det;
+        let n = osc; if (o.lp) { const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = o.lp; f.Q.value = o.q || 0.8; osc.connect(f); n = f; }
+        g.gain.setValueAtTime(0.0001, t0 + at); g.gain.linearRampToValueAtTime(peak, t0 + at + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + a + len);
+        n.connect(g).connect(out); osc.start(t0 + at); osc.stop(t0 + at + a + len + 0.05);
+      };
+      const hit = (at, len, type, f, peak, q = 0.9) => {
+        if (at >= dur || at < 0) return; const src = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = nb; fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+        g.gain.setValueAtTime(peak, t0 + at); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + len); src.connect(fl).connect(g).connect(out); src.start(t0 + at, Math.random() * 0.9); src.stop(t0 + at + len + 0.02);
+      };
+      const kick = (at, peak = 0.5) => note("sine", 140, at, 0.22, peak, { to: 42 });
+      const bell = (at, m, peak = 0.12) => { note("sine", N(m), at, 0.9, peak); note("sine", N(m) * 2.76, at, 0.35, peak * 0.35); };
+      const groove = (start, bpm, shift, energy) => { // pop/EDM promo
+        const b = 60 / bpm, chords = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
+        for (let i = 0; start + i * b < dur; i++) { const at = start + i * b, ch = chords[Math.floor(i / 4) % 4].map((m) => m + shift);
+          kick(at, 0.45 * energy); hit(at + b / 2, 0.04, "highpass", 8000, 0.1 * energy);
+          if (i % 2 === 1) hit(at, 0.14, "bandpass", 1500, 0.22 * energy, 0.7);
+          note("sawtooth", N(ch[0] - 12), at, b * 0.4, 0.12 * energy, { lp: 650 }); note("sawtooth", N(ch[0] - 12), at + b / 2, b * 0.4, 0.1 * energy, { lp: 650 });
+          ch.forEach((m) => note("square", N(m), at + b / 2, 0.11, 0.022 * energy, { lp: 2600 })); }
+      };
+      if (theme === "flashSale") { groove(0, 128, 0, 1); bell(0.55, 93, 0.13); bell(0.6, 100, 0.09); }
+      else if (theme === "sultan") {
+        const b = 60 / 72, chords = [[62, 65, 69], [58, 62, 65], [55, 58, 62], [57, 61, 64]];
+        for (let c = 0; c * 2 * b < dur; c++) { const at = c * 2 * b, ch = chords[c % 4];
+          ch.forEach((m) => { note("sawtooth", N(m), at, 2 * b, 0.026, { lp: 1100, a: 0.35, det: -7 }); note("sawtooth", N(m), at, 2 * b, 0.026, { lp: 1100, a: 0.35, det: 7 }); });
+          note("sine", N(ch[0] - 24), at, 2 * b, 0.16, { a: 0.05 }); kick(at, 0.3); hit(at, 0.5, "lowpass", 220, 0.25);
+          [0, 1, 2, 1].forEach((k, j) => bell(at + j * b / 2, ch[k] + 12, 0.07)); }
+        hit(0, 1.6, "highpass", 6500, 0.05);
+      } else if (theme === "kafe") {
+        const b = 60 / 84, chords = [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]];
+        for (let c = 0; c * 2 * b < dur; c++) { const at = c * 2 * b, ch = chords[c % 4];
+          ch.forEach((m, j) => { note("sine", N(m), at + j * 0.025, 2 * b * 0.9, 0.045, { a: 0.012 }); note("triangle", N(m + 12), at + j * 0.025, 0.5, 0.012); });
+          note("sine", N(ch[0] - 12), at, b * 0.8, 0.18); note("sine", N(ch[0] - 12), at + 1.5 * b, b * 0.4, 0.13); }
+        for (let i = 0; i * b < dur; i++) { const at = i * b; if (i % 4 === 0) kick(at, 0.32); if (i % 4 === 2) kick(at + b / 2, 0.24); if (i % 2 === 1) hit(at, 0.12, "bandpass", 1800, 0.12, 0.6); hit(at + b * 0.58, 0.03, "highpass", 7000, 0.05); }
+        for (let i = 0; i < 45; i++) hit(Math.random() * dur, 0.006, "highpass", 3000, 0.04 + Math.random() * 0.04);
+        [0.7, 3.6].forEach((at) => { note("sine", N(100), at, 0.18, 0.05); note("sine", N(105), at + 0.07, 0.14, 0.035); });
+      } else if (theme === "hero") {
+        const cut = Math.min(HERO_CUT, dur);
+        const src = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = createNoiseBuffer(ac, cut + 0.1); fl.type = "bandpass"; fl.Q.value = 1.4;
+        fl.frequency.setValueAtTime(300, t0); fl.frequency.exponentialRampToValueAtTime(6000, t0 + cut); g.gain.setValueAtTime(0.01, t0); g.gain.exponentialRampToValueAtTime(0.2, t0 + cut - 0.05); g.gain.linearRampToValueAtTime(0.0001, t0 + cut);
+        src.connect(fl).connect(g).connect(out); src.start(t0); src.stop(t0 + cut + 0.05);
+        note("sawtooth", N(45), 0, cut - 0.05, 0.05, { to: N(69), lp: 1800, a: cut * 0.8 });
+        for (let i = 0; i < 6; i++) kick(cut - 1.2 + i * 0.2 * (1 - i * 0.08), 0.15 + i * 0.04);
+        bell(cut, 93, 0.15); bell(cut + 0.05, 100, 0.1); groove(cut, 124, 2, 0.95);
+      }
+    }
+    function scheduleFullMix(ac, dest, dur) {
+      const t0 = ac.currentTime, bed = ac.createGain(); bed.connect(dest); bed.gain.setValueAtTime(1, t0);
+      const v = state.voice;
+      if (v) { const vs = VOICE_AT, ve = Math.min(dur, vs + v.duration);
+        bed.gain.setValueAtTime(1, t0 + Math.max(0, vs - 0.15)); bed.gain.linearRampToValueAtTime(0.28, t0 + vs); bed.gain.setValueAtTime(0.28, t0 + ve); bed.gain.linearRampToValueAtTime(1, t0 + Math.min(dur, ve + 0.3));
+        const src = ac.createBufferSource(), vg = ac.createGain(); src.buffer = v; vg.gain.value = 1.0; src.connect(vg).connect(dest); src.start(t0 + vs); src.stop(t0 + dur); }
+      const theme = musicTheme();
+      if (theme) { const mb = ac.createGain(); mb.gain.setValueAtTime(0.0001, t0); mb.gain.linearRampToValueAtTime(0.9, t0 + 0.08); mb.gain.setValueAtTime(0.9, t0 + Math.max(0.1, dur - 0.6)); mb.gain.linearRampToValueAtTime(0.0001, t0 + dur); mb.connect(bed); scheduleMusic(ac, mb, theme, dur); }
+      if (state.audioPreset !== "mute") scheduleCulinaryAudio(ac, bed, state.audioPreset, dur);
+    }
     async function renderAudioBuffer(dur) {
       const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-      if (!OAC || state.audioPreset === "mute") return null;
+      if (!OAC || !hasAnyAudio()) return null;
       const sr = 44100, oc = new OAC(2, Math.ceil(sr * dur), sr), master = oc.createGain();
       master.gain.value = 1.0; const lim = oc.createDynamicsCompressor(); lim.threshold.value = -4; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12; master.connect(lim).connect(oc.destination);
-      scheduleCulinaryAudio(oc, master, state.audioPreset, dur);
+      scheduleFullMix(oc, master, dur);
       return oc.startRendering();
     }
 
     function playTestSfx() {
-      if (state.audioPreset === "mute") { showToast("🔇 Preset suara sedang dimatikan (Mute)."); return; }
+      if (!hasAnyAudio()) { showToast("🔇 SFX, musik & suara promo sedang mati."); return; }
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) { showToast("Browser tidak mendukung Web Audio."); return; }
         const ac = new AudioCtx();
-        scheduleCulinaryAudio(ac, ac.destination, state.audioPreset, 4.5);
-        showToast("🔊 Memutar preview efek suara kuliner...");
-        setTimeout(() => { try { ac.close(); } catch (_) {} }, 4800);
+        const lim = ac.createDynamicsCompressor(); lim.threshold.value = -4; lim.ratio.value = 20; lim.connect(ac.destination);
+        scheduleFullMix(ac, lim, REELS_DURATION); reelsClock = 0;
+        showToast("🔊 Memutar musik, suara promo & SFX sesuai video...");
+        setTimeout(() => { try { ac.close(); } catch (_) {} }, (REELS_DURATION + 0.5) * 1000);
       } catch (_) {}
     }
 
@@ -3758,7 +3845,7 @@ function drawScene(c, W, H, t, opts = {}) {
         const hasWebCodecs = Boolean(avcCodec);
         let audioBuf = null, aCfg = null;
         if (hasWebCodecs && exportTier === 0) {
-          setExportProgress(6, "Meracik audio SFX...");
+          setExportProgress(6, "Meracik musik & suara promo...");
           audioBuf = await renderAudioBuffer(REELS_DURATION).catch(() => null);
           if (audioBuf && typeof AudioEncoder === "function" && typeof AudioData === "function") {
             try { const sa = await AudioEncoder.isConfigSupported({ codec: "mp4a.40.2", sampleRate: audioBuf.sampleRate, numberOfChannels: 2, bitrate: 128000 }); if (sa && sa.supported) aCfg = sa.config; } catch (_) {}
@@ -3829,10 +3916,10 @@ function drawScene(c, W, H, t, opts = {}) {
           const stream = off.captureStream(FPS);
           try {
             const AC = window.AudioContext || window.webkitAudioContext;
-            if (AC && state.audioPreset !== "mute") {
+            if (AC && hasAnyAudio()) {
               const fac = new AC(), fdest = fac.createMediaStreamDestination(), fm = fac.createGain(); fm.gain.value = 1.0; const flim = fac.createDynamicsCompressor(); flim.threshold.value = -4; flim.ratio.value = 20; fm.connect(flim).connect(fdest);
               if (fac.state === "suspended") await fac.resume();
-              scheduleCulinaryAudio(fac, fm, state.audioPreset, REELS_DURATION);
+              scheduleFullMix(fac, fm, REELS_DURATION);
               fdest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
               setTimeout(() => { try { fac.close(); } catch (_) {} }, (REELS_DURATION + 1.5) * 1000);
             }
@@ -4194,6 +4281,65 @@ function drawScene(c, W, H, t, opts = {}) {
     });
     $("cameraMode").addEventListener("change", (e) => { state.cameraMode = e.target.value; reelsClock = 0; });
     $("audioPreset").addEventListener("change", (e) => { state.audioPreset = e.target.value; });
+    /* ===== Musik latar & rekam suara promo ===== */
+    $("musicTheme").addEventListener("change", (e) => { state.music = e.target.value; clearCachedReels(); });
+    const VOICE_MAX = REELS_DURATION - VOICE_AT - 0.5;
+    function voiceHint() {
+      const st = $("voiceStatus"); if (!st) return;
+      if (state.voice) { st.textContent = `✅ Suara promo ${state.voice.duration.toFixed(1)} detik siap, masuk mulai detik ${VOICE_AT}. Musik otomatis mengecil saat Anda bicara.`; return; }
+      const ojol = (state.ojols.find((o) => o !== "halal") || "gofood").replace("gofood", "GoFood").replace("grabfood", "GrabFood").replace("shopeefood", "ShopeeFood");
+      st.textContent = `Contoh naskah: "${state.menuName || "Menu andalan kami"}, cuma ${state.promoPrice || "harga promo"}! Pesan sekarang di ${ojol}!"`;
+    }
+    function setVoiceButtons(rec) {
+      $("btnVoiceRec").textContent = rec ? "⏹️ Stop" : (state.voice ? "🎙️ Rekam Ulang" : "🎙️ Rekam");
+      $("btnVoicePlay").disabled = rec || !state.voice; $("btnVoiceDel").disabled = rec || !state.voice;
+    }
+    async function setVoiceFromBlob(blob) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) throw new Error("no-webaudio");
+      const ac = new AC(); let buf;
+      try { buf = await ac.decodeAudioData(await blob.arrayBuffer()); } finally { try { ac.close(); } catch (_) {} }
+      const sr = buf.sampleRate, ch0 = buf.getChannelData(0), ch1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : ch0;
+      let peak = 0; for (let i = 0; i < ch0.length; i++) peak = Math.max(peak, Math.abs(ch0[i]), Math.abs(ch1[i]));
+      if (peak < 0.01) throw new Error("silent");
+      const thr = peak * 0.08; let a = 0, b = ch0.length - 1;
+      while (a < b && Math.abs(ch0[a]) < thr && Math.abs(ch1[a]) < thr) a++;
+      while (b > a && Math.abs(ch0[b]) < thr && Math.abs(ch1[b]) < thr) b--;
+      a = Math.max(0, a - Math.round(sr * 0.06)); b = Math.min(ch0.length - 1, b + Math.round(sr * 0.15));
+      const len = Math.min(b - a + 1, Math.round(sr * VOICE_MAX)), out = new AudioBuffer({ length: len, numberOfChannels: 2, sampleRate: sr });
+      const gain = 0.92 / peak, fadeN = Math.min(len, Math.round(sr * 0.08)), o0 = out.getChannelData(0), o1 = out.getChannelData(1);
+      for (let i = 0; i < len; i++) { const f = i > len - fadeN ? (len - i) / fadeN : 1, m = (ch0[a + i] + ch1[a + i]) * 0.5 * gain * f; o0[i] = m; o1[i] = m; }
+      state.voice = out; state.voiceId++; clearCachedReels(); voiceHint(); setVoiceButtons(false);
+      const cut = (b - a + 1) > len ? ` (dipotong ke ${VOICE_MAX.toFixed(1)} dtk)` : "";
+      showToast(`🎙️ Suara promo tersimpan${cut}. Tekan 🔊 Tes Suara untuk dengar hasil campuran.`);
+    }
+    let voiceRec = null, voiceTimer = 0;
+    $("btnVoiceRec").addEventListener("click", async () => {
+      if (voiceRec) { voiceRec.stop(); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder !== "function") { showToast("Browser ini tidak bisa merekam. Pakai tombol 📁 Upload (rekam di WA/perekam suara HP)."); return; }
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+      catch (err) { showToast("🎙️ Izin mikrofon ditolak/diblokir. Izinkan mikrofon di pengaturan situs, atau pakai 📁 Upload."); return; }
+      const mt = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg"].find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; } });
+      const chunks = []; voiceRec = new MediaRecorder(stream, mt ? { mimeType: mt } : undefined);
+      voiceRec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      voiceRec.onstop = async () => {
+        clearInterval(voiceTimer); stream.getTracks().forEach((t) => t.stop()); const type = voiceRec.mimeType || "audio/webm"; voiceRec = null; setVoiceButtons(false);
+        try { await setVoiceFromBlob(new Blob(chunks, { type })); } catch (err) { voiceHint(); showToast(String(err && err.message) === "silent" ? "Suara tidak terdengar. Coba dekatkan HP ke mulut lalu rekam ulang." : "Rekaman gagal diproses. Coba rekam ulang atau pakai 📁 Upload."); }
+      };
+      voiceRec.start(); setVoiceButtons(true); const t0 = performance.now();
+      voiceTimer = setInterval(() => { const el = (performance.now() - t0) / 1000; $("voiceStatus").textContent = `🔴 Merekam... ${el.toFixed(1)} / ${VOICE_MAX.toFixed(1)} dtk — ucapkan naskah promo Anda.`; if (el >= VOICE_MAX + 0.3 && voiceRec) voiceRec.stop(); }, 100);
+    });
+    $("voiceFile").addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+      try { await setVoiceFromBlob(f); } catch (err) { showToast("File suara tidak bisa dibaca. Coba format MP3, M4A, atau OGG."); }
+    });
+    $("btnVoicePlay").addEventListener("click", () => {
+      if (!state.voice) return; const AC = window.AudioContext || window.webkitAudioContext; const ac = new AC(), src = ac.createBufferSource();
+      src.buffer = state.voice; src.connect(ac.destination); src.start(); src.onended = () => { try { ac.close(); } catch (_) {} };
+    });
+    $("btnVoiceDel").addEventListener("click", () => { state.voice = null; state.voiceId++; clearCachedReels(); voiceHint(); setVoiceButtons(false); showToast("🗑️ Suara promo dihapus."); });
+    ["inMenuName", "inPromoPrice"].forEach((id) => { const el = $(id); if (el) el.addEventListener("input", voiceHint); });
+    voiceHint();
 
     document.querySelectorAll("#posterRatioButtons button").forEach((b) => {
       b.addEventListener("click", () => {
