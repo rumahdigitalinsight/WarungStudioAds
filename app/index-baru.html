@@ -802,7 +802,7 @@
           </div>
 
           <div id="timelineWrap" class="timeline-bar">
-            <span id="timeLabel" class="w-16 text-left tabular-nums">0.0 / 7.0s</span>
+            <span id="timeLabel" class="w-16 text-left tabular-nums">0.0 / 10.0s</span>
             <div class="track-rail">
               <div id="timelineFill" class="h-full rounded-full" style="width: 0%; background: linear-gradient(90deg, #ee1d23, #ff6a00, #ffeb3b);"></div>
             </div>
@@ -1045,6 +1045,15 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
             <div>
+              <label for="reelsDur" class="block text-xs font-bold text-muted mb-1">⏱️ Durasi Video Reels</label>
+              <select id="reelsDur" class="input-field">
+                <option value="7">7 detik (cepat)</option>
+                <option value="10" selected>10 detik (disarankan)</option>
+                <option value="12">12 detik</option>
+                <option value="15">15 detik (maksimal)</option>
+              </select>
+            </div>
+            <div>
               <label for="musicTheme" class="block text-xs font-bold text-muted mb-1">🎵 Musik Latar Promo</label>
               <select id="musicTheme" class="input-field">
                 <option value="auto">✨ Otomatis sesuai template</option>
@@ -1056,7 +1065,7 @@
               </select>
             </div>
             <div>
-              <span class="block text-xs font-bold text-muted mb-1">🎙️ Suara Promo Anda (maks 6 detik)</span>
+              <span class="block text-xs font-bold text-muted mb-1">🎙️ Suara Promo Anda (maks 14 detik)</span>
               <div style="display:flex;gap:6px;flex-wrap:wrap">
                 <button id="btnVoiceRec" type="button" class="pill-btn">🎙️ Rekam</button>
                 <button id="btnVoicePlay" type="button" class="pill-btn" disabled>▶️ Dengar</button>
@@ -1517,7 +1526,7 @@
     // =========================================================================
     const TRIAL_DURATION_SEC = 180;
     const MAX_TRIAL_DOWNLOADS = 1;
-    const REELS_DURATION = 7.0;
+    let REELS_DURATION = 10.0; // bisa diubah 7/10/12/15 detik dari menu Durasi Video
 
     const SUPABASE_URL = "https://ddvzzbglqbngyrexdbno.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRkdnp6YmdscWJuZ3lyZXhkYm5vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3MjQyOTEsImV4cCI6MjExMDMwMDI5MX0.79mOViRP_Id_zPjSBak-beEAYUYBxlqaQn2ncwmQ6_c";
@@ -2838,7 +2847,7 @@ const mk = (w, h) => { const c = document.createElement("canvas"); c.width = w; 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const ease = (x) => easeOutCubic(x);
 const GRADE_HUE = { gurih: 30, kuahPedas: 8, minumanSegar: 28, natural: 32 };
-const GLITCH_T = () => state.layout === "hero" ? [HERO_CUT] : [0.05, 0.52, 3.8];
+const GLITCH_T = () => state.layout === "hero" ? [HERO_CUT, 8.4, 12.6].filter((x) => x < REELS_DURATION - 0.6) : [0.05, 0.52, 3.8, 7.6, 11.4].filter((x) => x < REELS_DURATION - 0.6);
 let tileC = null, heroSharpC = null, heroSharpKey = "";
 function tileCanvasFor(W, ph) { if (!tileC) tileC = mk(W, ph); if (tileC.width !== W || tileC.height !== ph) { tileC.width = W; tileC.height = ph; } return tileC; }
 function heroSharpCanvas(w, h) {
@@ -4283,10 +4292,24 @@ function drawScene(c, W, H, t, opts = {}) {
     $("audioPreset").addEventListener("change", (e) => { state.audioPreset = e.target.value; });
     /* ===== Musik latar & rekam suara promo ===== */
     $("musicTheme").addEventListener("change", (e) => { state.music = e.target.value; clearCachedReels(); });
-    const VOICE_MAX = REELS_DURATION - VOICE_AT - 0.5;
+    const VOICE_MAX = 15 - VOICE_AT - 0.5;
+    function setReelsDuration(d, quiet) {
+      REELS_DURATION = d; reelsClock = 0; clearCachedReels(); $("reelsDur").value = String(d);
+      $("timeLabel").textContent = `0.0 / ${d.toFixed(1)}s`; voiceHint();
+      if (!quiet) showToast(`⏱️ Durasi video ${d} detik.`);
+    }
+    function fitDurationToVoice() {
+      if (!state.voice) return; const need = VOICE_AT + state.voice.duration + 1.0;
+      if (need <= REELS_DURATION) return; const d = [7, 10, 12, 15].find((x) => x >= need) || 15;
+      setReelsDuration(d, true); showToast(`⏱️ Durasi video otomatis jadi ${d} detik agar suara promo masuk utuh.`);
+    }
+    $("reelsDur").addEventListener("change", (e) => {
+      setReelsDuration(Number(e.target.value) || 10);
+      if (state.voice && VOICE_AT + state.voice.duration > REELS_DURATION - 0.2) showToast(`⚠️ Suara promo ${state.voice.duration.toFixed(1)} dtk lebih panjang dari video, ujungnya akan terpotong.`);
+    });
     function voiceHint() {
       const st = $("voiceStatus"); if (!st) return;
-      if (state.voice) { st.textContent = `✅ Suara promo ${state.voice.duration.toFixed(1)} detik siap, masuk mulai detik ${VOICE_AT}. Musik otomatis mengecil saat Anda bicara.`; return; }
+      if (state.voice) { st.textContent = `✅ Suara promo ${state.voice.duration.toFixed(1)} detik siap (video ${REELS_DURATION} detik), masuk mulai detik ${VOICE_AT}. Musik otomatis mengecil saat Anda bicara.`; return; }
       const ojol = (state.ojols.find((o) => o !== "halal") || "gofood").replace("gofood", "GoFood").replace("grabfood", "GrabFood").replace("shopeefood", "ShopeeFood");
       st.textContent = `Contoh naskah: "${state.menuName || "Menu andalan kami"}, cuma ${state.promoPrice || "harga promo"}! Pesan sekarang di ${ojol}!"`;
     }
@@ -4308,7 +4331,7 @@ function drawScene(c, W, H, t, opts = {}) {
       const len = Math.min(b - a + 1, Math.round(sr * VOICE_MAX)), out = new AudioBuffer({ length: len, numberOfChannels: 2, sampleRate: sr });
       const gain = 0.92 / peak, fadeN = Math.min(len, Math.round(sr * 0.08)), o0 = out.getChannelData(0), o1 = out.getChannelData(1);
       for (let i = 0; i < len; i++) { const f = i > len - fadeN ? (len - i) / fadeN : 1, m = (ch0[a + i] + ch1[a + i]) * 0.5 * gain * f; o0[i] = m; o1[i] = m; }
-      state.voice = out; state.voiceId++; clearCachedReels(); voiceHint(); setVoiceButtons(false);
+      state.voice = out; state.voiceId++; clearCachedReels(); voiceHint(); setVoiceButtons(false); setTimeout(fitDurationToVoice, 1600);
       const cut = (b - a + 1) > len ? ` (dipotong ke ${VOICE_MAX.toFixed(1)} dtk)` : "";
       showToast(`🎙️ Suara promo tersimpan${cut}. Tekan 🔊 Tes Suara untuk dengar hasil campuran.`);
     }
