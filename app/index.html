@@ -548,6 +548,21 @@
     }
     html[data-theme="light"] .reel-card.active strong { color: #713f12; }
 
+    .dd + .dd { margin-top: 8px; }
+    .dd-trigger { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; text-align: left; padding: 10px 12px; border-radius: 13px; border: 1.5px solid var(--border-strong); background: var(--surface-2); color: var(--text); cursor: pointer; scroll-margin: 90px 0 12px; }
+    .dd-text { min-width: 0; flex: 1; }
+    .dd-text strong { display: block; font-size: 13px; }
+    .dd-text small { display: block; font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dd-arrow { font-size: 16px; transition: transform .15s ease; }
+    .dd-open > .dd-trigger { border-color: #ffeb3b; }
+    .dd-open > .dd-trigger .dd-arrow { transform: rotate(180deg); }
+    html[data-theme="light"] .dd-trigger { background: #f8fafc; border-color: #cbd5e1; color: #0f172a; }
+    html[data-theme="light"] .dd-text small { color: #475569; }
+    html[data-theme="light"] .dd-open > .dd-trigger { border-color: #854d0e; }
+    .dd-body { display: none; padding-top: 8px; }
+    .dd-open > .dd-body { display: block; }
+    .dd-open > .dd-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+
     .toggle-row {
       display: flex;
       align-items: center;
@@ -783,6 +798,16 @@
       </button>
     </nav>
 
+    <div id="catBar" class="card" style="margin-bottom:12px;padding:12px">
+      <div class="text-xs font-extrabold uppercase tracking-wider text-muted mb-2">Jenis Jualan</div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <button type="button" data-cat="makanan" class="option-card active">🍛 Makanan &amp; Minuman</button>
+        <button type="button" data-cat="snack" class="option-card">🥨 Snack</button>
+        <button type="button" data-cat="cake" class="option-card">🍰 Cake &amp; Roti</button>
+        <button type="button" data-cat="pasar" class="option-card">🌿 Jajanan Pasar</button>
+      </div>
+    </div>
+
     <!-- 3. STUDIO WORKSPACE -->
     <section id="workspaceView" class="studio-grid">
       <!-- KOLOM KIRI: LIVE CANVAS PREVIEW STAGE -->
@@ -917,6 +942,9 @@
               <button type="button" data-sample="bakso" class="option-card">🍜 Bakso Pedas</button>
               <button type="button" data-sample="geprek" class="option-card">🍗 Ayam Geprek</button>
               <button type="button" data-sample="eskopi" class="option-card">🧋 Es Kopi Susu</button>
+              <button type="button" data-sample="keripik" data-cat="snack" class="option-card" style="display:none">🥨 Keripik Balado</button>
+              <button type="button" data-sample="bolu" data-cat="cake" class="option-card" style="display:none">🍰 Bolu Cokelat</button>
+              <button type="button" data-sample="tampah" data-cat="pasar" class="option-card" style="display:none">🌿 Tampah Jajanan</button>
             </div>
           </div>
         </div>
@@ -963,9 +991,10 @@
         <div class="card">
           <div class="flex items-center justify-between gap-2 mb-2.5">
             <h2 class="text-xs font-extrabold uppercase tracking-wider text-muted">3. Pilih Template Layout Iklan</h2>
-            <span class="text-[11px] font-bold text-success">Anti Ad-Fatigue</span>
+            <span id="layoutNote" class="text-[11px] font-bold text-success">Anti Ad-Fatigue</span>
           </div>
-          <div id="layoutButtons" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="dd" id="ddLayout"><button type="button" class="dd-trigger" aria-expanded="false"><span class="dd-text"><strong></strong><small></small></span><span class="dd-arrow" aria-hidden="true">▾</span></button>
+          <div id="layoutButtons" class="dd-body dd-list">
             <button type="button" data-layout="hero" class="reel-card"><strong>🎬 Hero Promo</strong>Iris merah → zoom foto + uap → poster diskon</button>
             <button type="button" data-layout="flashSale" class="reel-card active">
               <strong>🔥 Flash Sale Brutal</strong>
@@ -977,13 +1006,13 @@
             </button>
             <button type="button" data-layout="kafe" class="reel-card">
               <strong>☕ Kafe Segar (Glass)</strong>
-              Kartu glassmorphism terang modern, cocok minuman
+              Kartu glassmorphism terang modern, cocok minuman &amp; kue
             </button>
             <button type="button" data-layout="split" class="reel-card">
               <strong>🎴 Split Kartu Promo</strong>
               Foto fokus 56% atas + blok promo solid tajam bawah
             </button>
-          </div>
+          </div></div>
         </div>
 
         <!-- CARD 4A: EFEK VIDEO REELS -->
@@ -993,6 +1022,8 @@
             <span class="text-[11px] font-bold text-success">Tap-to-Anchor Aktif</span>
           </div>
 
+          <div class="dd" id="ddFx"><button type="button" class="dd-trigger" aria-expanded="false"><span class="dd-text"><strong></strong><small></small></span><span class="dd-arrow" aria-hidden="true">▾</span></button><div class="dd-body">
+          <div id="foodFx">
           <div class="text-xs font-bold text-muted mb-2">Preset 1-Tap Kuliner (Efek + Kamera + SFX):</div>
           <div id="reelsPresetButtons" class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
             <button type="button" data-preset="kuahPanas" class="reel-card active">
@@ -1008,7 +1039,7 @@
               Kabut Dingin Jatuh + Tetesan Embun Meluncur
             </button>
             <button type="button" data-preset="glazeBersih" class="reel-card">
-              <strong>✨ Katering / Bakery Glaze</strong>
+              <strong>✨ Katering Glaze</strong>
               Sapuan Cahaya Komersial Diagonal Bersih
             </button>
           </div>
@@ -1032,11 +1063,16 @@
             </label>
           </div>
 
-          <div class="text-xs font-bold text-muted mb-2">Efek sinematik (bisa digabung):</div>
+          </div>
+          <div id="catFxPanel"></div>
+
+          <div id="cineFx"><div class="text-xs font-bold text-muted mb-2">Efek sinematik (bisa digabung):</div>
           <div class="toggle-list px-3 py-1 mb-3">
             <label class="toggle-row"><span>💥 Pecah → Menyatu (kepingan foto &amp; bahan melayang)</span><input id="fxAssemble" type="checkbox" checked></label>
             <label class="toggle-row"><span>⚡ Glitch Flash Transisi</span><input id="fxGlitch" type="checkbox" checked></label>
-          </div>
+          </div></div>
+          </div></div>
+          <div class="dd" id="ddAv"><button type="button" class="dd-trigger" aria-expanded="false"><span class="dd-text"><strong></strong><small></small></span><span class="dd-arrow" aria-hidden="true">▾</span></button><div class="dd-body">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label for="cameraMode" class="block text-xs font-bold text-muted mb-1">Gerak Kamera (Hook 3 Detik)</label>
@@ -1052,6 +1088,7 @@
                 <option value="kuahBakar">🍳 Desis Panas + Slam</option>
                 <option value="minumanEs">🧊 Denting Es Batu + Slam</option>
                 <option value="flashSale">⚡ Whoosh + Double Slam</option>
+                <option value="efekSaja">🎯 Bunyi Efek Saja (kriuk, ting)</option>
                 <option value="mute">🔇 Tanpa SFX</option>
               </select>
             </div>
@@ -1100,6 +1137,7 @@
             <label class="toggle-row" style="align-self:end"><span>🧹 Peredam Bising (kipas, motor, dapur)</span><input id="voiceDenoise" type="checkbox" checked></label>
           </div>
           <p id="voiceStatus" class="text-xs text-muted mt-2"></p>
+          </div></div>
         </div>
 
         <!-- CARD 4B: RASIO POSTER HD -->
@@ -2231,6 +2269,9 @@
     // H. MULTI-PATH SAMPLE LOADER (ANTI-BLANK CANVAS & AUTO-DETECT FOLDER)
     // =========================================================================
     const SAMPLE_CONFIG = {
+      keripik: { candidates: [], menuName: "KERIPIK SINGKONG BALADO", subcopy: "Renyah • Bumbu Melimpah • Kemasan Zipper", oldPrice: "Rp 18.000", promoPrice: "Rp 12.500", grade: "gurih", preset: null },
+      bolu: { candidates: [], menuName: "BOLU COKELAT LUMER", subcopy: "Dipanggang Setiap Pagi • Bisa Hampers", oldPrice: "Rp 65.000", promoPrice: "Rp 49.000", grade: "natural", preset: null },
+      tampah: { candidates: [], menuName: "SNACK BOX JAJANAN PASAR", subcopy: "Min. 20 box • Pesan H-1", oldPrice: "Rp 15.000", promoPrice: "Rp 12.500/box", grade: "natural", preset: null },
       nasgor: {
         candidates: [
           "./assets/sample-nasgor.webp",
@@ -2335,6 +2376,7 @@
     }
 
     function createSampleDishCanvas(kind) {
+      if (CatArt[kind] && kind !== "tile") return CatArt[kind]();
       const c = document.createElement("canvas");
       c.width = 720; c.height = 960;
       const g = c.getContext("2d");
@@ -2528,7 +2570,7 @@
         $("inOldPrice").value = cfg.oldPrice;
         $("inPromoPrice").value = cfg.promoPrice;
         setFoodGrade(cfg.grade);
-        applyReelsPreset(cfg.preset);
+        if (cfg.preset) applyReelsPreset(cfg.preset);
       }
 
       // 1. Tampilkan fallback instan agar Canvas TIDAK PERNAH KOSONG walau 1ms
@@ -2858,6 +2900,7 @@
       const dh = ih * baseScale;
       const dx = fb ? fb.x + (fb.w - dw) / 2 : (W - dw) / 2;
       const dy = fb ? fb.y + (fb.h - dh) / 2 : (photoH - dh) / 2;
+      photoRect = { dx, dy, dw, dh };
       const grade = FOOD_GRADES[state.foodGrade] || FOOD_GRADES.gurih;
 
       c.save();
@@ -2867,6 +2910,7 @@
       const ob = isReels && state.cameraMode === "orbit" ? Math.sin(t / REELS_DURATION * 6.283) : 0, px = ob * W * .03;
       if (ob) { const ox = state.anchor.x * W, oy = Math.min(photoH * .85, state.anchor.y * H); c.translate(ox, oy); c.rotate(ob * .03); c.translate(-ox, -oy); }
 
+      const gimg = gradedImage(img, grade);
       if (state.bokehBlur > 0 && blurCacheCanvas && !(opt && opt.sharp)) {
         c.drawImage(blurCacheCanvas, dx - px, dy, dw, dh);
 
@@ -2876,9 +2920,7 @@
         }
         bokehScratchCtx.clearRect(0, 0, W, photoH);
         bokehScratchCtx.save();
-        bokehScratchCtx.filter = grade.filter;
-        bokehScratchCtx.drawImage(img, dx, dy, dw, dh);
-        bokehScratchCtx.filter = "none";
+        bokehScratchCtx.drawImage(gimg, dx, dy, dw, dh);
         bokehScratchCtx.globalCompositeOperation = "destination-in";
 
         const fx = state.anchor.x * W;
@@ -2895,9 +2937,7 @@
 
         c.drawImage(bokehScratch, px, 0);
       } else {
-        c.filter = grade.filter;
-        c.drawImage(img, dx + px, dy, dw, dh);
-        c.filter = "none";
+        c.drawImage(gimg, dx + px, dy, dw, dh);
       }
 
       if (grade.tint && grade.tint !== "rgba(0,0,0,0)") {
@@ -2922,6 +2962,278 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const ease = (x) => easeOutCubic(x);
 const GRADE_HUE = { gurih: 30, kuahPedas: 8, minumanSegar: 28, natural: 32 };
 const GLITCH_T = () => state.layout === "hero" ? [HERO_CUT, 8.4, 12.6].filter((x) => x < REELS_DURATION - 0.6) : [0.05, 0.52, 3.8, 7.6, 11.4].filter((x) => x < REELS_DURATION - 0.6);
+/* ilustrasi contoh (pengganti foto sampel) */
+const CatArt = (() => {
+const W=720,PH=900;
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+function rng(s){let a=s>>>0;return()=>{a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t^=t+Math.imul(t^(t>>>7),61|t);return((t^(t>>>14))>>>0)/4294967296}}
+/* ---------- ilustrasi contoh ---------- */
+function table(c,a,b){const g=c.createLinearGradient(0,0,0,PH);g.addColorStop(0,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,0,W,PH);const r=rng(7);c.strokeStyle='rgba(0,0,0,.16)';c.lineWidth=3;for(let y=60;y<PH;y+=86){c.beginPath();c.moveTo(0,y+r()*10);c.bezierCurveTo(200,y-8,500,y+14,W,y+r()*10);c.stroke()}}
+function chip(c,x,y,s,rot,r){c.save();c.translate(x,y);c.rotate(rot);c.beginPath();for(let i=0;i<=14;i++){const a=i/14*Math.PI*2,k=1+(r()-.5)*.22+Math.sin(a*5)*.06;const px=Math.cos(a)*s*k,py=Math.sin(a)*s*.7*k;i?c.lineTo(px,py):c.moveTo(px,py)}c.closePath();const g=c.createRadialGradient(-s*.3,-s*.3,4,0,0,s);g.addColorStop(0,'#ffd76a');g.addColorStop(.65,'#eb9a25');g.addColorStop(1,'#a9520f');c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=14;c.shadowOffsetY=7;c.fillStyle=g;c.fill();c.shadowColor='transparent';c.strokeStyle='rgba(120,55,5,.5)';c.lineWidth=2;c.stroke();for(let i=0;i<16;i++){c.fillStyle=r()>.35?'rgba(200,30,10,.85)':'rgba(255,240,190,.8)';c.beginPath();c.arc((r()-.5)*s*1.4,(r()-.5)*s*.9,1.5+r()*3,0,7);c.fill()}c.restore()}
+function sampleSnack(){const s=mk(W,PH),c=s.getContext('2d'),r=rng(11);table(c,'#5b2e17','#2c150b');
+ c.save();c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=40;c.shadowOffsetY=22;const g=c.createLinearGradient(0,520,0,800);g.addColorStop(0,'#2b2f38');g.addColorStop(1,'#0e1014');c.fillStyle=g;c.beginPath();c.ellipse(360,560,285,105,0,Math.PI,0,true);c.bezierCurveTo(630,760,500,805,360,805);c.bezierCurveTo(220,805,90,760,75,560);c.fill();c.restore();
+ c.fillStyle='#171a20';c.beginPath();c.ellipse(360,560,285,105,0,0,7);c.fill();
+ for(let i=0;i<70;i++){const a=r()*6.28,d=Math.sqrt(r()),h=(1-d)*150;chip(c,360+Math.cos(a)*d*230,555+Math.sin(a)*d*70-h*r(),48+r()*26,r()*6.28,r)}
+ c.strokeStyle='#4b5260';c.lineWidth=10;c.beginPath();c.ellipse(360,560,285,105,0,0,Math.PI);c.stroke();
+ for(let i=0;i<6;i++)chip(c,80+r()*560,825+r()*45,30+r()*14,r()*6,r);return s}
+function sampleCake(){const s=mk(W,PH),c=s.getContext('2d'),r=rng(23);table(c,'#e9cfae','#b98d63');
+ c.save();c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=34;c.shadowOffsetY=18;c.fillStyle='#fbf7f2';c.beginPath();c.ellipse(360,700,315,95,0,0,7);c.fill();c.restore();
+ const x=140,w=440,y=360;
+ const layer=(yy,h,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(x,yy);c.quadraticCurveTo(360,yy+34,x+w,yy);c.lineTo(x+w,yy+h);c.quadraticCurveTo(360,yy+h+34,x,yy+h);c.fill()};
+ layer(y,92,'#5a2c18');layer(y+92,34,'#f6e3c6');layer(y+126,92,'#6a361d');layer(y+218,40,'#3b1708');layer(y+258,70,'#562916');
+ for(let i=0;i<600;i++){c.fillStyle=r()>.5?'rgba(255,200,150,.14)':'rgba(0,0,0,.2)';c.beginPath();c.arc(x+8+r()*(w-16),y+24+r()*300,1+r()*3,0,7);c.fill()}
+ c.fillStyle='#3a1507';c.beginPath();c.ellipse(360,y,220,62,0,0,7);c.fill();
+ [70,150,260,330,395].forEach((dx,i)=>{const len=40+(i*37)%80;c.beginPath();c.roundRect(x+dx,y+20,26,len,13);c.fill()});
+ c.fillStyle='rgba(255,255,255,.18)';c.beginPath();c.ellipse(300,y-14,100,20,-.1,0,7);c.fill();
+ [[270,330],[360,312],[450,334]].forEach(([bx,by])=>{c.fillStyle='#d5203f';c.beginPath();c.moveTo(bx-34,by-18);c.quadraticCurveTo(bx,by-46,bx+34,by-18);c.quadraticCurveTo(bx+22,by+30,bx,by+38);c.quadraticCurveTo(bx-22,by+30,bx-34,by-18);c.fill();c.fillStyle='#ffe08a';for(let i=0;i<12;i++){c.beginPath();c.arc(bx+(r()-.5)*40,by+(r()-.5)*36,2,0,7);c.fill()}c.fillStyle='#3f8a35';c.beginPath();c.ellipse(bx,by-32,22,7,0,0,7);c.fill()});
+ return s}
+
+/* ---------- ilustrasi jajanan pasar ---------- */
+function kue(c,type,x,y,k){c.save();c.translate(x,y);c.scale(k,k);const r=rng(61+type*17);
+ const shade=()=>{c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=10;c.shadowOffsetY=6};
+ const ball=(px,py,R,col)=>{shade();c.fillStyle=col;c.beginPath();c.arc(px,py,R,0,7);c.fill();c.shadowColor='transparent'};
+ if(type===0){[[-50,-20],[22,-38],[-8,28],[58,18]].forEach(([px,py])=>{ball(px,py,40,'#5f9b35');for(let i=0;i<46;i++){c.fillStyle='rgba(255,255,255,.9)';const a=r()*6.28,d=Math.sqrt(r())*38;c.fillRect(px+Math.cos(a)*d,py+Math.sin(a)*d,2+r()*7,2)}})}
+ if(type===1){[-46,6,58].forEach((dy,i)=>{shade();c.fillStyle=i%2?'#3f7a2c':'#4d8f35';c.beginPath();c.roundRect(-88,dy-24,176,46,14);c.fill();c.shadowColor='transparent';c.strokeStyle='rgba(190,230,140,.45)';c.lineWidth=2;for(let l=-70;l<80;l+=24){c.beginPath();c.moveTo(l,dy-22);c.lineTo(l+14,dy+20);c.stroke()}c.fillStyle='#e8d9a0';c.fillRect(-7,dy-26,14,50)})}
+ if(type===2){[-52,2,56].forEach(dy=>{shade();c.fillStyle='#86b84a';c.beginPath();c.roundRect(-82,dy-25,164,48,24);c.fill();c.shadowColor='transparent';c.fillStyle='#8a4a1c';c.beginPath();c.ellipse(80,dy-1,12,20,0,0,7);c.fill();c.strokeStyle='rgba(255,255,255,.3)';c.lineWidth=5;c.beginPath();c.moveTo(-60,dy-13);c.lineTo(40,dy-13);c.stroke()})}
+ if(type===3){[[-45,-30],[40,22]].forEach(([px,py])=>{shade();c.fillStyle='#fff';c.fillRect(px-48,py-46,96,92);c.shadowColor='transparent';['#f06292','#fff3e0','#81c784','#fff3e0','#f06292','#fff3e0'].forEach((col,i)=>{c.fillStyle=col;c.fillRect(px-48,py-46+i*15.4,96,15.4)})})}
+ c.restore()}
+function sampleTampah(){const s=mk(W,PH),c=s.getContext('2d');table(c,'#7a5230','#3f2716');
+ c.save();c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=36;c.shadowOffsetY=20;c.fillStyle='#c99a55';c.beginPath();c.arc(360,470,335,0,7);c.fill();c.restore();
+ c.strokeStyle='rgba(110,70,25,.45)';c.lineWidth=4;for(let R=40;R<330;R+=22){c.beginPath();c.arc(360,470,R,0,7);c.stroke()}
+ c.strokeStyle='#8a5d2b';c.lineWidth=20;c.beginPath();c.arc(360,470,328,0,7);c.stroke();
+ [[225,370,-.5],[495,370,.55],[225,580,.5],[495,580,-.45]].forEach(([x,y,a])=>{c.save();c.translate(x,y);c.rotate(a);c.fillStyle='#2f6b2a';c.beginPath();c.ellipse(0,0,138,100,0,0,7);c.fill();c.strokeStyle='rgba(170,215,120,.35)';c.lineWidth=3;for(let l=-110;l<120;l+=22){c.beginPath();c.moveTo(0,l*.1);c.lineTo(l,l>0?80:-80);c.stroke()}c.restore()});
+ [[225,370],[495,370],[225,580],[495,580]].forEach(([x,y],i)=>kue(c,i,x,y,1));return s}
+
+
+
+const sq=(src,y)=>{const s=mk(720,720);s.getContext('2d').drawImage(src,0,y,720,720,0,0,720,720);return s};
+return { keripik:()=>sq(sampleSnack(),170), bolu:()=>sq(sampleCake(),150), tampah:()=>sq(sampleTampah(),110),
+ tile:(i)=>{const s=mk(300,300),c=s.getContext('2d');c.fillStyle='#2f6b2a';c.fillRect(0,0,300,300);kue(c,i,150,150,1.35);return s} };
+})();
+const tileMemo=[];
+const kueTile=(i)=>tileMemo[i]||(tileMemo[i]=CatArt.tile(i));
+/* ===== DRAF: Jenis Jualan (Snack, Cake & Roti, Jajanan Pasar) ===== */
+const CAT = {
+  makanan: { },
+  snack:  { sample: "keripik", badge: "💥 KRIUK TAHAN LAMA", grade: "gurih", bokeh: 3, cam: "whipZoom", anchorY: 0.40, sweep: false,
+    fx: [["kriuk", "💥 Kriuk Burst", "Remah meledak, layar bergetar, bunyi kriuk. Menjual tekstur renyah di detik pertama."],
+         ["bumbu", "🌶️ Hujan Bumbu", "Bumbu tabur turun ke produk + label rasa atau level pedas."]] },
+  cake:   { sample: "bolu", badge: "🍰 FRESH DARI OVEN", grade: "natural", bokeh: 3, cam: "pushIn", anchorY: 0.40, sweep: true,
+    fx: [["drip", "🍫 Lumer Drip", "Lelehan di tepi atas sesuai rasa. Produknya tidak tertutup."],
+         ["belah", "🔪 Belah & Intip Isian", "Kilatan pisau lalu kaca pembesar ke titik yang Anda sentuh. Paling pas untuk foto kue terpotong."]] },
+  pasar:  { sample: "tampah", badge: "🌿 JAJANAN PASAR ASLI", grade: "natural", bokeh: 0, cam: "static", anchorY: 0.38, sweep: false,
+    fx: [["label", "🏷️ Label Varian", "Nama kue muncul satu per satu dan menempel di fotonya."],
+         ["box", "📦 Isi Snack Box", "Kue masuk box satu per satu, lalu muncul “1 box isi 4”."],
+         ["kukus", "♨️ Kukus Hangat", "Uap tipis + label Baru Matang. Matikan untuk kue yang tidak disajikan hangat."]] }
+};
+Object.assign(state, {
+  cat: "makanan",
+  catFx: { kriuk: true, bumbu: true, drip: true, belah: true, label: true, box: true, kukus: true },
+  bumbu: "balado", level: 3, drip: "cokelat",
+  labels: [{ name: "Klepon", u: .29, v: .36 }, { name: "Lemper", u: .71, v: .36 }, { name: "Dadar Gulung", u: .29, v: .65 }, { name: "Kue Lapis", u: .71, v: .65 }],
+  boxImgs: [], boxVer: 0, moveLabel: -1
+});
+let photoRect = null;
+let gradedCanvas = null, gradedFor = null, gradedFilter = "";
+function gradedImage(img, grade) {
+  if (gradedFor === img && gradedFilter === grade.filter) return gradedCanvas;
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, s = Math.min(1, 1600 / Math.max(iw, ih));
+  gradedCanvas = mk(Math.round(iw * s), Math.round(ih * s));
+  const g = gradedCanvas.getContext("2d"); g.filter = grade.filter; g.drawImage(img, 0, 0, gradedCanvas.width, gradedCanvas.height);
+  gradedFor = img; gradedFilter = grade.filter; return gradedCanvas;
+}
+const catOn = (k) => state.cat !== "makanan" && CAT[state.cat].fx.some((f) => f[0] === k) && state.catFx[k];
+const KRIUK_B0 = .35, KRIUK_BEAT = 2.4, BELAH_CYC = 5;
+const BUMBU = { balado: ["#e8391d", "#ff7a1a", "#b01c0c"], keju: ["#ffd23f", "#ffb000", "#fff1a8"], bbq: ["#8a3b12", "#c0661f", "#5a2508"], rumput: ["#2f6b3a", "#8fcf63", "#1f4d2a"] };
+const DRIP = { cokelat: ["#6b351b", "#3a1707"], keju: ["#ffd23f", "#e89b0c"], matcha: ["#9cc453", "#5d8a2a"], stroberi: ["#ff5a7e", "#bf1440"] };
+const crumbSeeds = Array.from({ length: 56 }, (_, i) => { const r = createRNG(100 + i * 13); return { a: r() * 6.28, v: 180 + r() * 480, s: 6 + r() * 14, spin: (r() - .5) * 14, c: ["#ffd76a", "#eb9a25", "#c96a12", "#fff0c2"][i % 4] }; });
+const grainSeeds = Array.from({ length: 130 }, (_, i) => { const r = createRNG(500 + i * 7); return { x: (r() - .5) * (r() + .4), p: r(), v: .35 + r() * .45, s: 5 + r() * 7, w: r() * 6 }; });
+const dripSeeds = Array.from({ length: 11 }, (_, i) => { const r = createRNG(900 + i * 31); return { x: i * 70 + 10 + r() * 20, len: 26 + r() * 88, w: 28 + r() * 18, d: r() * .9 }; });
+
+function pill(c, text, x, y, color, k, center) {
+  c.save(); c.font = `900 ${Math.round(28 * k)}px Poppins, sans-serif`;
+  const w = Math.min(c.measureText(text).width + 40 * k, 460 * k), h = 54 * k, bx = center ? x - w / 2 : x;
+  c.fillStyle = "rgba(0,0,0,.35)"; drawRoundRect(c, bx, y + 6 * k, w, h, h / 2); c.fill();
+  c.fillStyle = color; drawRoundRect(c, bx, y, w, h, h / 2); c.fill(); c.lineWidth = 3 * k; c.strokeStyle = "#fff"; c.stroke();
+  c.fillStyle = "#fff"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(text, bx + w / 2, y + h / 2 + 2 * k, w - 24 * k); c.restore();
+}
+const kriukAge = (t) => t < KRIUK_B0 ? 9 : (t - KRIUK_B0) % KRIUK_BEAT;
+
+/* getar kamera saat "kriuk" (hanya foto, teks tetap diam) */
+function catShake(c, W, H, t, reels) {
+  if (!reels || !catOn("kriuk")) return false;
+  const age = kriukAge(t); if (age >= .35) return false;
+  const k = W / 720, a = (1 - age / .35) * 14 * k;
+  c.translate(W / 2 + Math.sin(t * 90) * a, H / 2 + Math.cos(t * 77) * a); c.scale(1.04, 1.04); c.translate(-W / 2, -H / 2); return true;
+}
+
+/* belah: foto terbuka dua bagian */
+let belahScratch = null;
+function catSlice(c, W, photoH, H, t, reels) {
+  if (!reels || !catOn("belah")) return;
+  const u = t % BELAH_CYC; if (u < .45 || u > 1.5) return;
+  const k = W / 720, ax = state.anchor.x * W, ay = state.anchor.y * H, open = Math.sin(clamp((u - .45) / 1.05, 0, 1) * Math.PI) * 11 * k;
+  if (!belahScratch) belahScratch = mk(W, photoH);
+  if (belahScratch.width !== W || belahScratch.height !== photoH) { belahScratch.width = W; belahScratch.height = photoH; }
+  belahScratch.getContext("2d").drawImage(c.canvas, 0, 0, W, photoH, 0, 0, W, photoH);
+  const line = (x) => ay - .35 * (x - ax);
+  c.fillStyle = "#fff6d8"; c.fillRect(0, 0, W, photoH);
+  for (const side of [-1, 1]) {
+    c.save(); c.beginPath(); c.rect(0, 0, W, photoH); c.clip(); c.translate(0, side * open);
+    c.beginPath(); c.moveTo(0, line(0)); c.lineTo(W, line(W)); c.lineTo(W, side < 0 ? -400 : photoH + 400); c.lineTo(0, side < 0 ? -400 : photoH + 400); c.closePath(); c.clip();
+    c.drawImage(belahScratch, 0, 0); c.restore();
+  }
+}
+
+/* lelehan: digambar sekali penuh lalu dipakai ulang sebagai gambar (hemat) */
+const dripCache = {};
+function paintDrip(c, k, W, t) {
+  const [a, b] = DRIP[state.drip], base = 58;
+  const path = () => {
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(720, 0); c.lineTo(720, base);
+    for (let i = dripSeeds.length - 1; i >= 0; i--) {
+      const q = dripSeeds[i], L = q.len * (1 - Math.pow(1 - clamp((t - q.d) / 2.4, 0, 1), 3)), h = q.w / 2;
+      c.quadraticCurveTo(q.x + h + 14, base - 8, q.x + h, base + 18); c.lineTo(q.x + h * .72, base + L); c.arc(q.x, base + L, h * .72, 0, Math.PI);
+      c.lineTo(q.x - h, base + 18); c.quadraticCurveTo(q.x - h - 14, base - 8, q.x - h - 22, base);
+    }
+    c.lineTo(0, base); c.closePath();
+  };
+  c.save(); c.scale(k, k);
+  c.save(); c.translate(0, 8); path(); c.fillStyle = "rgba(0,0,0,.28)"; c.fill(); c.restore();
+  const g = c.createLinearGradient(0, 0, 0, 220); g.addColorStop(0, b); g.addColorStop(1, a); c.fillStyle = g; path(); c.fill();
+  c.strokeStyle = "rgba(255,255,255,.4)"; c.lineCap = "round"; c.lineWidth = 6;
+  for (const q of dripSeeds) { const L = q.len * clamp((t - q.d) / 2.4, 0, 1); if (L > 34) { c.beginPath(); c.moveTo(q.x - q.w * .2, base + 8); c.lineTo(q.x - q.w * .18, base + L * .8); c.stroke(); } }
+  c.restore();
+}
+function catDrip(c, W, t) {
+  const k = W / 720;
+  if (t < 3.3) return paintDrip(c, k, W, t);
+  const key = state.drip + W;
+  if (!dripCache[key]) { const s = mk(W, Math.ceil(230 * k)); paintDrip(s.getContext("2d"), k, W, 9); dripCache[key] = s; }
+  c.drawImage(dripCache[key], 0, 0);
+}
+
+/* lapisan di atas foto, di bawah teks promo */
+function catMid(c, W, H, t, box, seg, reels) {
+  if (state.cat === "makanan") return;
+  const k = W / 720, ax = state.anchor.x * W, ay = state.anchor.y * H, bottom = box.y + box.h;
+  if (seg.box) catBoxScene(c, W, box, seg.t);
+  if (catOn("bumbu")) {
+    const col = BUMBU[state.bumbu], top = -40 * k;
+    for (let i = 0; i < grainSeeds.length; i++) {
+      const q = grainSeeds[i], life = (t * q.v + q.p) % 1, y = top + (ay + 60 * k - top) * Math.pow(life, 1.35), x = ax + q.x * 420 * k * (.35 + life * .65) + Math.sin(life * 9 + q.w) * 10 * k, s = q.s * k;
+      c.globalAlpha = life > .85 ? (1 - life) / .15 : .95; c.fillStyle = col[i % 3]; c.fillRect(x, y, s, s * (.45 + .4 * Math.abs(Math.sin(q.w + t * 6))));
+    }
+    c.globalAlpha = 1;
+    pill(c, state.bumbu === "balado" ? "LEVEL " + "🌶️".repeat(state.level) : { keju: "🧀 KEJU MELIMPAH", bbq: "🔥 BBQ SMOKY", rumput: "🌿 RUMPUT LAUT" }[state.bumbu], 26 * k, bottom - 68 * k, col[2], k);
+  }
+  if (catOn("kriuk")) {
+    const age = reels ? kriukAge(t) : .3;
+    if (age <= 1.1) {
+      const p = age / 1.1;
+      if (age < .35) { c.strokeStyle = `rgba(255,235,59,${1 - age / .35})`; c.lineWidth = (14 * (1 - age / .35) + 2) * k; c.beginPath(); c.arc(ax, ay, (60 + age * 800) * k, 0, Math.PI * 2); c.stroke(); }
+      c.save(); c.globalAlpha = clamp(1.6 * (1 - p), 0, 1);
+      for (const q of crumbSeeds) {
+        const x = ax + Math.cos(q.a) * q.v * age * k, y = ay + (Math.sin(q.a) * q.v * age * .8 + 620 * age * age) * k, s = q.s * (1 - p * .4) * k, r = q.spin * age, co = Math.cos(r) * s, si = Math.sin(r) * s;
+        c.fillStyle = q.c; c.beginPath(); c.moveTo(x - co, y - si); c.lineTo(x + co * .8 + si * .6, y + si * .8 - co * .6); c.lineTo(x + co * .3 - si, y + si * .3 + co); c.fill();
+      }
+      c.restore();
+    }
+  }
+  if (catOn("kukus")) {
+    c.save(); c.globalCompositeOperation = "screen";
+    for (let i = 0; i < 10; i++) { const p = steamSeeds[i], life = (t * p.speed + p.phase) % 1, rad = p.size * W * (.45 + life * .8); c.globalAlpha = Math.sin(life * Math.PI) * .22; c.drawImage(puffSprite, ax + p.xSpread * W * 1.6 - rad + Math.sin(life * 7 + i) * 24 * k, ay - life * H * .3 - rad, rad * 2, rad * 2); }
+    c.restore();
+    if (!seg.box) pill(c, "♨️ BARU MATANG", 26 * k, bottom - 68 * k, "#d9480f", k);
+  }
+  if (catOn("label") && !seg.box && photoRect) {
+    const R = photoRect, lk = k * clamp(R.dw / (600 * k), .66, 1);
+    state.labels.forEach((l, i) => {
+      const p = reels ? clamp((t - .5 - i * .6) / .35, 0, 1) : 1; if (!p || !l.name.trim()) return;
+      const px = R.dx + l.u * R.dw, py = R.dy + l.v * R.dh;
+      c.save(); c.font = `900 ${Math.round(28 * lk)}px Poppins, sans-serif`;
+      const w = Math.min(c.measureText(l.name).width + 34 * lk, 290 * lk), bx = clamp(px - w / 2, 12 * lk, W - w - 12 * lk), by = Math.max(box.y + 4 * lk, py - 112 * lk);
+      c.strokeStyle = "#fff"; c.lineWidth = 4 * lk; c.beginPath(); c.moveTo(px, py); c.lineTo(bx + w / 2, by + 50 * lk); c.stroke();
+      c.fillStyle = "#ffeb3b"; c.beginPath(); c.arc(px, py, 10 * lk, 0, Math.PI * 2); c.fill(); c.stroke();
+      const e = easeOutBack(p); c.translate(bx + w / 2, by + 25 * lk); c.scale(e, e);
+      c.fillStyle = "rgba(0,0,0,.35)"; drawRoundRect(c, -w / 2, -19 * lk, w, 50 * lk, 12 * lk); c.fill();
+      c.fillStyle = "#fff8e6"; drawRoundRect(c, -w / 2, -25 * lk, w, 50 * lk, 12 * lk); c.fill();
+      c.fillStyle = "#1f4d22"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(l.name, 0, 2 * lk, w - 18 * lk); c.restore();
+    });
+  }
+  if (catOn("drip")) catDrip(c, W, reels ? t : 9);
+}
+
+/* lapisan paling atas */
+function catTop(c, W, H, t, box, reels) {
+  if (state.cat === "makanan") return;
+  const k = W / 720, ax = state.anchor.x * W, ay = state.anchor.y * H;
+  if (catOn("kriuk")) {
+    const age = reels ? kriukAge(t) : .3;
+    if (age <= 1.05) {
+      const e = easeOutBack(clamp(age / .28, 0, 1));
+      c.save(); c.translate(clamp(ax + 120 * k, 190 * k, W - 190 * k), clamp(ay - 190 * k, box.y + 90 * k, box.y + box.h)); c.rotate(-.18); c.scale(e, e); c.globalAlpha = clamp((1.05 - age) / .25, 0, 1);
+      c.font = `900 ${Math.round(92 * k)}px Poppins, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round"; c.lineWidth = 17 * k; c.strokeStyle = "#7a0b05"; c.strokeText("KRIUK!", 0, 0, 320 * k); c.fillStyle = "#ffeb3b"; c.fillText("KRIUK!", 0, 0, 320 * k); c.restore();
+    }
+  }
+  if (catOn("belah")) {
+    const u = reels ? t % BELAH_CYC : 3;
+    if (reels && u < .45) { const x1 = ax - 330 * k, x2 = x1 + 660 * k * (u / .45); c.save(); c.lineCap = "round"; for (const [lw, col] of [[22, "rgba(255,255,255,.3)"], [8, "#fff"]]) { c.strokeStyle = col; c.lineWidth = lw * k; c.beginPath(); c.moveTo(x1, ay - .35 * (x1 - ax)); c.lineTo(x2, ay - .35 * (x2 - ax)); c.stroke(); } c.restore(); }
+    if (u > 1.5 && u < 4.6) {
+      const e = easeOutBack(clamp((u - 1.5) / .4, 0, 1)) * clamp((4.6 - u) / .3, 0, 1), Rmax = Math.min(145 * k, box.h * .27), R = Rmax * e, Z = 2.3;
+      if (R < 8) return;
+      const cx = clamp(ax < W / 2 ? ax + 180 * k : ax - 180 * k, Rmax + 20 * k, W - Rmax - 20 * k);
+      const cy = clamp(ay - box.y > box.h * .5 ? ay - 220 * k : ay + 220 * k, box.y + Rmax + 10 * k, Math.max(box.y + Rmax + 10 * k, box.y + box.h - Rmax - 66 * k));
+      c.save();
+      c.fillStyle = "rgba(0,0,0,.35)"; c.beginPath(); c.arc(cx, cy + 10 * k, R + 4 * k, 0, Math.PI * 2); c.fill();
+      c.save(); c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.clip(); c.fillStyle = "#111"; c.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+      if (photoRect && gradedCanvas) { const P = photoRect, M = Z; c.translate(cx, cy); c.scale(M, M); c.translate(-ax, -ay); c.drawImage(gradedCanvas, P.dx, P.dy, P.dw, P.dh); }
+      c.restore();
+      c.strokeStyle = "#fff"; c.lineWidth = 9 * k; c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.stroke(); c.strokeStyle = "#ffeb3b"; c.lineWidth = 4 * k; c.beginPath(); c.arc(ax, ay, R / Z, 0, Math.PI * 2); c.stroke();
+      const d = Math.hypot(cx - ax, cy - ay); if (d > R + R / Z) { const ux = (cx - ax) / d, uy = (cy - ay) / d; c.lineWidth = 5 * k; c.setLineDash([12 * k, 10 * k]); c.beginPath(); c.moveTo(ax + ux * R / Z, ay + uy * R / Z); c.lineTo(cx - ux * (R + 5 * k), cy - uy * (R + 5 * k)); c.stroke(); }
+      c.restore();
+      if (e > .6) pill(c, "ISIANNYA LUMER", cx, cy + R + 8 * k, "#bf1440", k, true);
+    }
+  }
+}
+
+/* segmen jajanan pasar: label di tampah dulu, lalu isi box */
+const boxStart = () => catOn("label") ? REELS_DURATION * .48 : 0;
+function catSegment(t, reels) { const box = reels && catOn("box") && t >= boxStart(); return { box, t: box ? t - boxStart() : t }; }
+function catBoxBg(c, W, photoH) { const g = c.createLinearGradient(0, 0, 0, photoH); g.addColorStop(0, "#2f6b2a"); g.addColorStop(1, "#143516"); c.fillStyle = g; c.fillRect(0, 0, W, photoH); }
+function catBoxScene(c, W, box, t) {
+  const k = W / 720;
+  const s = Math.min(box.w / 620, box.h / 640);
+  c.save(); c.translate(box.x + box.w / 2, box.y + box.h / 2); c.scale(s, s); c.translate(-310, -320);
+  c.fillStyle = "rgba(0,0,0,.35)"; drawRoundRect(c, 0, 16, 620, 640, 34); c.fill();
+  c.fillStyle = "#c79a62"; drawRoundRect(c, 0, 0, 620, 640, 34); c.fill(); c.fillStyle = "#a97c47"; drawRoundRect(c, 22, 22, 576, 596, 22); c.fill();
+  for (let i = 0; i < 4; i++) {
+    const x = 38 + (i % 2) * 280, y = 38 + Math.floor(i / 2) * 288; c.fillStyle = "#8d6334"; drawRoundRect(c, x, y, 264, 276, 18); c.fill();
+    const p = clamp((t - .35 - i * .6) / .45, 0, 1); if (!p) continue;
+    const img = state.boxImgs[i] || kueTile(i), m = Math.min(img.width, img.height), e = easeOutBack(p);
+    c.save(); c.translate(x + 132, y + 138 - (1 - p) * 260); c.scale(e, e);
+    c.save(); drawRoundRect(c, -122, -128, 244, 256, 16); c.clip(); c.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, -128, -128, 256, 256); c.fillStyle = "rgba(0,0,0,.62)"; c.fillRect(-128, 74, 256, 58); c.restore();
+    c.fillStyle = "#fff"; c.font = "700 28px Poppins, sans-serif"; c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillText(state.labels[i].name, 0, 113, 224);
+    if (p === 1) { c.fillStyle = "#00b85c"; c.beginPath(); c.arc(98, -104, 24, 0, Math.PI * 2); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 6; c.beginPath(); c.moveTo(86, -104); c.lineTo(95, -95); c.lineTo(111, -114); c.stroke(); }
+    c.restore();
+  }
+  c.restore();
+  if (t > 2.9) { const e = easeOutBack(clamp((t - 2.9) / .35, 0, 1)); c.save(); c.translate(W / 2, box.y + box.h - 40 * k); c.scale(e, e); pill(c, "1 BOX ISI 4", 0, -27 * k, "#d9480f", k, true); c.restore(); }
+}
+
+/* suara efek (ikut Tes Suara dan file MP4) */
+function catSound(dur, tone, burst) {
+  if (state.cat === "makanan") return;
+  if (catOn("kriuk")) for (let t = KRIUK_B0; t < dur; t += KRIUK_BEAT) [0, .035, .065, .11, .17].forEach((d, i) => burst(t + d, .05, "highpass", 1800 + i * 500, .55 - i * .07));
+  if (catOn("bumbu")) for (let t = .1; t < dur; t += .2) burst(t, .08, "highpass", 6000, .05);
+  if (catOn("drip")) { tone(.35, 520, 240, .4, .16); tone(1.1, 430, 200, .4, .12); }
+  if (catOn("belah")) for (let t = 0; t < dur; t += BELAH_CYC) { burst(t, .35, "bandpass", 3200, .35, 900); tone(t + 1.5, 1320, 1300, .5, .18); tone(t + 1.58, 1760, 1740, .5, .12); }
+  const end = catOn("box") ? boxStart() : dur;
+  if (catOn("label")) for (let i = 0; i < 4; i++) if (.5 + i * .6 < end) tone(.5 + i * .6, 700 + i * 110, 600 + i * 100, .14, .18);
+  if (catOn("box")) { const b = boxStart(); for (let i = 0; i < 4; i++) tone(b + .8 + i * .6, 300 + i * 70, 180 + i * 40, .16, .3); tone(b + 2.9, 1046, 1040, .5, .18); tone(b + 3, 1568, 1560, .6, .14); }
+  if (catOn("kukus")) for (let t = 0; t < dur; t += .8) burst(t, .5, "bandpass", 2600, .035);
+}
+
 let tileC = null, heroSharpC = null, heroSharpKey = "";
 function tileCanvasFor(W, ph) { if (!tileC) tileC = mk(W, ph); if (tileC.width !== W || tileC.height !== ph) { tileC.width = W; tileC.height = ph; } return tileC; }
 function heroSharpCanvas(w, h) {
@@ -3021,7 +3333,7 @@ function heroScene(c, w, h, t, o) {
   if (o.reels && t < HERO_CUT) { // FASE A: foto + zoom perlahan + uap + iris merah
     const p = t / HERO_CUT, z = 1 + .9 * (p * p * (3 - 2 * p));
     drawImageCoverWithBokeh(c, w, h, h, t, true, { zoom: z });
-    c.save(); c.beginPath(); c.rect(0, 0, w, h); c.clip(); drawCulinaryFX(c, w, h, t); c.restore();
+    c.save(); c.beginPath(); c.rect(0, 0, w, h); c.clip(); drawCulinaryFX(c, w, h, t); const hb = { x: 18 * k, y: 122 * k, w: w - 36 * k, h: h * .6 }; catMid(c, w, h, t, hb, { box: false }, true); catTop(c, w, h, t, hb, true); c.restore();
     if (t < .5) { const r = ease(t / .4) * Math.hypot(w, h) * .55; c.fillStyle = "#E3151A"; c.beginPath(); c.rect(0, 0, w, h);
       for (let i = 0; i < 36; i++) { const a = -i * Math.PI / 18, rr = r * (i % 2 ? 1.12 : .96); c[i ? "lineTo" : "moveTo"](w / 2 + Math.cos(a) * rr, h / 2 + Math.sin(a) * rr); }
       c.closePath(); c.fill("evenodd"); }
@@ -3105,15 +3417,22 @@ function drawScene(c, W, H, t, opts = {}) {
       const _bp = (isReels ? 76 : 44) * scale, _oj = H - _bp - 54 * z * scale, _pr = _oj - 76 * z * scale, _op = _pr - (state.oldPrice ? 54 : 30) * z * scale, _sb = _op - (state.subcopy ? 40 : 14) * z * scale;
       const kafeCardY = _sb - 46 * z * scale - (titleLines - 1) * 42 * z * scale - 44 * z * scale;
       const _textTop = isKafe ? kafeCardY : _sb - 46 * z * scale - (titleLines - 1) * 42 * z * scale - 34 * scale;
-      const _boxTop = (state.badgeTop ? 122 : 40) * scale, _boxBot = isSplit ? photoH - 12 * scale : Math.max(_boxTop + H * 0.3, _textTop - 10 * scale);
+      const _boxTop = (catOn("drip") ? 190 : state.badgeTop ? 122 : 40) * scale, _boxBot = isSplit ? photoH - 12 * scale : Math.max(_boxTop + H * 0.3, _textTop - 10 * scale);
       const fitBox = { x: 18 * scale, y: _boxTop, w: W - 36 * scale, h: _boxBot - _boxTop };
 
       c.fillStyle = isKafe ? "#f8fafc" : "#0b0c10";
       c.fillRect(0, 0, W, H);
 
       const useTiles = isReels && state.cine.has("assemble") && t < 1.7, aX = state.anchor.x * W, aY = state.anchor.y * H;
+      const seg = catSegment(t, isReels);
+      c.save(); catShake(c, W, H, t, isReels);
+      if (seg.box) catBoxBg(c, W, photoH);
+      else {
       if (useTiles) { const tc = tileCanvasFor(W, photoH); tc.getContext("2d").clearRect(0, 0, W, photoH); drawImageCoverWithBokeh(tc.getContext("2d"), W, H, photoH, t, true, { box: fitBox }); c.drawImage(tc, 0, 0); cineIn(c, { sharp: tc }, W, photoH, scale, t, aX, aY); }
       else drawImageCoverWithBokeh(c, W, H, photoH, t, isReels, { box: fitBox });
+      }
+      c.restore();
+      if (!seg.box) catSlice(c, W, photoH, H, t, isReels);
       drawCulinaryFX(c, W, H, isReels ? t : 1.65);
 
       if (isSplit) {
@@ -3159,6 +3478,8 @@ function drawScene(c, W, H, t, opts = {}) {
         c.stroke();
         c.restore();
       }
+
+      catMid(c, W, H, isReels ? t : 1.65, fitBox, seg, isReels);
 
       // Badge Hook Atas
       const badgeText = (state.badgeTop || "").trim();
@@ -3295,6 +3616,7 @@ function drawScene(c, W, H, t, opts = {}) {
           c.shadowOffsetY = 8 * scale;
           c.fill();
           c.shadowBlur = 0;
+          c.shadowOffsetY = 0;
 
           c.fillStyle = isKafe ? "#ffffff" : "#0b0c10";
           c.textAlign = "center";
@@ -3318,6 +3640,8 @@ function drawScene(c, W, H, t, opts = {}) {
         c.fillText(state.cta, W / 2, ctaY, W - 56 * scale);
         c.restore();
       }
+
+      catTop(c, W, H, t, fitBox, isReels);
 
       // Tap-to-Anchor Ripple Ring (hanya preview)
       if (!isExporting && state.anchor.pulseAt > 0) {
@@ -3415,6 +3739,7 @@ function drawScene(c, W, H, t, opts = {}) {
         sample: state.activeSample,
         imgV: state.imgVersion,
         ratio: includeRatio ? state.posterRatio : "9:16",
+        cat: [state.cat, state.catFx, state.bumbu, state.level, state.drip, state.labels, state.boxVer],
         grade: state.foodGrade,
         bokeh: state.bokehBlur, pfit: state.photoFit, pscale: state.photoScale,
         layout: state.layout,
@@ -3687,7 +4012,7 @@ function drawScene(c, W, H, t, opts = {}) {
     }
 
     function scheduleBaseAudio(ac, dest, preset, durationSec) {
-      if (preset === "mute") return;
+      if (preset === "mute" || preset === "efekSaja") return;
       const now = ac.currentTime;
 
       const noise = ac.createBufferSource();
@@ -3727,6 +4052,7 @@ function drawScene(c, W, H, t, opts = {}) {
       if (state.cine.has("assemble") && !hero) burst(0, 1.4, "bandpass", 400, 0.4, 4500);
       if (state.cine.has("glitch")) GLITCH_T().forEach((t) => { tone(t, 1900, 180, 0.18, 0.28); burst(t, 0.14, "highpass", 3500, 0.35); });
       if (state.cine.has("drip") && !hero) [2.1, 3.7, 4.9, 6.2].forEach((t) => tone(t, 820, 260, 0.12, 0.3));
+      catSound(dur, tone, burst);
     }
     function scheduleCulinaryAudio(ac, dest, preset, durationSec) {
       if (preset === "mute") return;
@@ -4165,6 +4491,7 @@ function drawScene(c, W, H, t, opts = {}) {
       } else {
         cap = `Halo Kak! 👋 Mau info promo spesial hari ini:\n\n*${state.menuName}*\n_${state.subcopy}_\n\nHarga normal ~${state.oldPrice}~ sekarang cuma *${state.promoPrice}* aja!${saveN > 0 ? ` (Hemat ${formatRupiah(saveN)})` : ""}\n\n${availLine}\nMau dibikinin berapa porsi Kak? Balas chat ini atau hubungi: ${state.cta} 😊`;
       }
+      if (state.cat !== "makanan") cap = cap.replace("masih hangat langsung siap santap", { snack: "renyah dan siap dicamil", cake: "lembut dan siap dinikmati", pasar: "cocok untuk arisan, pengajian, dan rapat" }[state.cat]).replace("🍽️", { snack: "🥨", cake: "🍰", pasar: "🌿" }[state.cat]);
       $("captionOutput").value = cap;
 
       let score = 62;
@@ -4173,7 +4500,7 @@ function drawScene(c, W, H, t, opts = {}) {
       if (state.ojols.length >= 2) score += 8;
       if (state.menuName.trim().length >= 6) score += 4;
       if (state.cta.trim().length >= 8) score += 4;
-      if (state.fx.steam || state.fx.sizzle || state.fx.coldMist || state.fx.lightSweep) score += 4;
+      if (state.fx.steam || state.fx.sizzle || state.fx.coldMist || state.fx.lightSweep || state.cat !== "makanan") score += 4;
       score = Math.min(100, score);
 
       $("croScoreText").textContent = `${score}/100 • ${score >= 90 ? "Siap Iklan!" : score >= 75 ? "Bagus" : "Perlu Optimasi"}`;
@@ -4260,6 +4587,7 @@ function drawScene(c, W, H, t, opts = {}) {
       const isPoster = tab === "poster";
 
       $("workspaceView").classList.toggle("hidden", isOjol);
+      $("catBar").classList.toggle("hidden", isOjol);
       $("ojolView").classList.toggle("hidden", !isOjol);
       $("reelsControlsCard").classList.toggle("hidden", isPoster);
       $("posterControlsCard").classList.toggle("hidden", !isPoster);
@@ -4342,6 +4670,11 @@ function drawScene(c, W, H, t, opts = {}) {
     canvas.addEventListener("pointerdown", (e) => {
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
+      if (state.moveLabel >= 0 && photoRect) {
+        const l = state.labels[state.moveLabel], x = (e.clientX - rect.left) / rect.width * canvas.width, y = (e.clientY - rect.top) / rect.height * canvas.height;
+        l.u = clamp((x - photoRect.dx) / photoRect.dw, .02, .98); l.v = clamp((y - photoRect.dy) / photoRect.dh, .02, .98);
+        state.moveLabel = -1; renderCatPanel(); clearCachedReels(); renderCurrentView(); showToast("✅ Label dipindahkan"); return;
+      }
       state.anchor.x = Math.max(0.08, Math.min(0.92, (e.clientX - rect.left) / rect.width));
       state.anchor.y = Math.max(0.08, Math.min(0.78, (e.clientY - rect.top) / rect.height));
       state.anchor.pulseAt = performance.now();
@@ -4626,6 +4959,130 @@ function drawScene(c, W, H, t, opts = {}) {
       requestAnimationFrame(animateLoop);
     }
 
+/* ===== DRAF: kontrol menu Jenis Jualan ===== */
+/* Template, warna dan suara yang tampil per Jenis Jualan (urutan pertama = bawaan) */
+const CAT_UI = {
+  makanan: { name: "", layouts: ["flashSale", "hero", "sultan", "kafe", "split"], grades: ["gurih", "kuahPedas", "minumanSegar", "natural"], sfx: ["kuahBakar", "minumanEs", "flashSale", "mute"] },
+  snack: { name: "Snack", layouts: ["flashSale", "split"], grades: ["gurih", "natural"], sfx: ["efekSaja", "flashSale", "mute"] },
+  cake: { name: "Cake & Roti", layouts: ["sultan", "kafe", "split"], grades: ["natural", "gurih"], sfx: ["efekSaja", "flashSale", "mute"] },
+  pasar: { name: "Jajanan Pasar", layouts: ["split", "sultan", "flashSale"], grades: ["natural", "gurih"], sfx: ["efekSaja", "flashSale", "mute"] }
+};
+const SFX_ALL = [...$("audioPreset").options];
+function filterByCat() {
+  const ui = CAT_UI[state.cat];
+  const show = (sel, key, list) => document.querySelectorAll(sel).forEach((b) => { b.style.display = list.includes(b.dataset[key]) ? "" : "none"; });
+  show("#layoutButtons button", "layout", ui.layouts);
+  show("#gradeButtons button", "grade", ui.grades);
+  if (!ui.layouts.includes(state.layout)) {
+    state.layout = ui.layouts[0];
+    document.querySelectorAll("#layoutButtons button").forEach((x) => x.classList.toggle("active", x.dataset.layout === state.layout));
+  }
+  if (!ui.grades.includes(state.foodGrade)) setFoodGrade(ui.grades[0]);
+  $("audioPreset").replaceChildren(...SFX_ALL.filter((o) => ui.sfx.includes(o.value)));
+  if (!ui.sfx.includes(state.audioPreset)) state.audioPreset = ui.sfx[0];
+  $("audioPreset").value = state.audioPreset;
+  $("layoutNote").textContent = ui.name ? "Khusus " + ui.name : "Anti Ad-Fatigue";
+}
+function syncCatUi() {
+  const food = state.cat === "makanan";
+  document.querySelectorAll("#catBar button").forEach((b) => b.classList.toggle("active", b.dataset.cat === state.cat));
+  document.querySelectorAll("#sampleButtons button").forEach((b) => { b.style.display = (b.dataset.cat || "makanan") === state.cat ? "" : "none"; });
+  $("foodFx").style.display = food ? "" : "none";
+  $("cineFx").style.display = food ? "" : "none";
+  filterByCat();
+  renderCatPanel();
+  if (state.tab === "reels") $("stageHint").textContent = food ? "👆 Sentuh piring untuk fokus DSLR & titik uap" : "👆 Sentuh produk untuk mengatur titik efek";
+}
+const catRefresh = () => { clearCachedReels(); reelsClock = 0; updateCaptionsAndCro(); renderCurrentView(); };
+function renderCatPanel() {
+  const box = $("catFxPanel"); box.innerHTML = "";
+  if (state.cat === "makanan") return;
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const chips = (items, current, pick) => { const row = el("div"); row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"; items.forEach(([v, n]) => { const b = el("button", "option-card" + (current === v ? " active" : ""), n); b.type = "button"; b.addEventListener("click", () => { pick(v); renderCatPanel(); catRefresh(); }); row.appendChild(b); }); return row; };
+  for (const [key, title, desc] of CAT[state.cat].fx) {
+    const card = el("div", "toggle-list px-3 py-2 mb-2"), lab = el("label", "toggle-row"), cb = el("input");
+    cb.type = "checkbox"; cb.id = "cat_" + key; cb.checked = state.catFx[key];
+    cb.addEventListener("change", () => { state.catFx[key] = cb.checked; renderCatPanel(); catRefresh(); });
+    lab.append(el("span", "", title), cb); card.append(lab, el("p", "text-[11px] text-muted", desc));
+    if (state.catFx[key]) {
+      if (key === "bumbu") { card.appendChild(chips([["balado", "Balado"], ["keju", "Keju"], ["bbq", "BBQ"], ["rumput", "Rumput Laut"]], state.bumbu, (v) => { state.bumbu = v; })); if (state.bumbu === "balado") card.appendChild(chips([1, 2, 3, 4, 5].map((i) => [i, "Level " + i]), state.level, (v) => { state.level = v; })); }
+      if (key === "drip") card.appendChild(chips([["cokelat", "Cokelat"], ["keju", "Keju"], ["matcha", "Matcha"], ["stroberi", "Stroberi"]], state.drip, (v) => { state.drip = v; }));
+      if (key === "label" || (key === "box" && !state.catFx.label)) state.labels.forEach((l, i) => {
+        const row = el("div"); row.style.cssText = "display:flex;gap:6px;margin-top:6px";
+        const inp = el("input", "input-field"); inp.value = l.name; inp.maxLength = 18; inp.style.cssText = "flex:1;min-width:0"; inp.setAttribute("aria-label", "Nama kue " + (i + 1));
+        inp.addEventListener("input", () => { l.name = inp.value; clearCachedReels(); renderCurrentView(); });
+        const mv = el("button", "pill-btn", state.moveLabel === i ? "Sentuh foto…" : "📍 Pindah"); mv.type = "button"; mv.style.whiteSpace = "nowrap";
+        mv.addEventListener("click", () => { state.moveLabel = i; renderCatPanel(); showToast("📍 Sentuh kue di foto untuk menaruh label " + (l.name || i + 1)); });
+        row.append(inp, mv); card.appendChild(row);
+      });
+      if (key === "box") {
+        const row = el("div"); row.style.cssText = "display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:8px";
+        state.labels.forEach((l, i) => {
+          const lb = el("label", "pill-btn", (state.boxImgs[i] ? "✅ " : "📁 ") + "Foto " + (l.name || i + 1)); lb.style.cursor = "pointer";
+          const f = el("input"); f.type = "file"; f.accept = "image/*"; f.style.display = "none";
+          f.addEventListener("change", () => { const file = f.files && f.files[0]; if (!file) return; const im = new Image(); im.onload = () => { state.boxImgs[i] = im; state.boxVer++; URL.revokeObjectURL(im.src); renderCatPanel(); catRefresh(); }; im.src = URL.createObjectURL(file); });
+          lb.appendChild(f); row.appendChild(lb);
+        });
+        card.appendChild(row);
+      }
+    }
+    box.appendChild(card);
+  }
+}
+async function setCategory(cat) {
+  if (cat === state.cat) return;
+  state.cat = cat; state.moveLabel = -1;
+  const cfg = CAT[cat], food = cat === "makanan", own = state.activeSample === "custom";
+  state.badgeTop = food ? "🔥 PROMO TERBATAS HARI INI" : cfg.badge; $("inBadgeTop").value = state.badgeTop;
+  state.bokehBlur = food ? 6 : cfg.bokeh; $("bokehSlider").value = state.bokehBlur; $("bokehSlider").dispatchEvent(new Event("input"));
+  state.anchor.x = .5; state.anchor.y = food ? .4 : cfg.anchorY;
+  state.cine = new Set(food ? ["assemble", "glitch"] : []); $("fxAssemble").checked = food; $("fxGlitch").checked = food;
+  syncCatUi();
+  const sample = food ? "nasgor" : cfg.sample;
+  if (!own) await Promise.race([selectSample(sample, true), new Promise((r) => setTimeout(r, 50))]);
+  if (!food) {
+    state.fx = { steam: false, sizzle: false, coldMist: false, lightSweep: cfg.sweep };
+    state.cameraMode = cfg.cam; state.audioPreset = "efekSaja";
+    $("fxSteam").checked = false; $("fxSizzle").checked = false; $("fxColdMist").checked = false; $("fxLightSweep").checked = cfg.sweep;
+    $("cameraMode").value = cfg.cam; $("audioPreset").value = "efekSaja";
+  } else if (own) applyReelsPreset("kuahPanas");
+  catRefresh(); ddSync(); if (typeof voiceHint === "function") voiceHint();
+}
+document.querySelectorAll("#catBar button").forEach((b) => b.addEventListener("click", () => setCategory(b.dataset.cat)));
+syncCatUi();
+
+/* ===== DRAF: dropdown template & efek ===== */
+const DD_FX = { fxSteam: "Uap", fxSizzle: "Bara", fxColdMist: "Embun", fxLightSweep: "Kilau", fxAssemble: "Menyatu", fxGlitch: "Glitch" };
+function ddText(id, title, sub) {
+  const t = document.querySelector("#" + id + " .dd-text");
+  t.children[0].textContent = title; t.children[1].textContent = sub;
+}
+function ddSync() {
+  const card = document.querySelector("#layoutButtons button.active");
+  if (card) { const name = card.querySelector("strong").textContent.trim(); ddText("ddLayout", name, card.textContent.replace(name, "").trim()); }
+  const food = state.cat === "makanan", on = [];
+  if (!food) CAT[state.cat].fx.forEach(([k, title]) => { if (state.catFx[k]) on.push(title.replace(/^\S+\s/, "")); });
+  Object.keys(DD_FX).forEach((id) => { const cb = $(id); if (cb.checked && (food || !cb.closest("#foodFx, #cineFx"))) on.push(DD_FX[id]); });
+  ddText("ddFx", "✨ Efek (" + on.length + " aktif)", on.join(" · ") || "Belum ada efek");
+  const text = (id) => $(id).options[$(id).selectedIndex].text.replace(/\s*\(.*\)/, "");
+  const name = (id) => text(id).replace(/^\S+\s/, "");
+  ddText("ddAv", "🎬 Kamera, Musik & Suara", text("reelsDur") + " · " + name("cameraMode") + " · musik " + name("musicTheme").toLowerCase());
+}
+function ddOpen(dd, open) {
+  dd.classList.toggle("dd-open", open);
+  dd.firstElementChild.setAttribute("aria-expanded", String(open));
+}
+document.querySelectorAll(".dd-trigger").forEach((btn) => btn.addEventListener("click", () => {
+  const dd = btn.parentElement, open = !dd.classList.contains("dd-open");
+  document.querySelectorAll(".dd").forEach((x) => ddOpen(x, false));
+  ddOpen(dd, open);
+  if (open) btn.scrollIntoView({ block: "nearest" });
+}));
+$("layoutButtons").addEventListener("click", (e) => { if (e.target.closest("button")) ddOpen($("ddLayout"), false); });
+document.addEventListener("click", () => setTimeout(ddSync, 0));
+document.addEventListener("change", () => setTimeout(ddSync, 0));
+["layoutButtons", "reelsPresetButtons"].forEach((id) => new MutationObserver(ddSync).observe($(id), { subtree: true, attributes: true, attributeFilter: ["class"] }));
+ddSync();
     // Boot Sequence: Render loop langsung aktif di frame pertama, sampel langsung tampil
     applyTheme(state.theme, false);
     recalcOjol();
