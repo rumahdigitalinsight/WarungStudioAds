@@ -2,15 +2,50 @@
 // Env di Vercel yang wajib ada:
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, FONNTE_TOKEN
 //   ORDERHERO_WEBHOOK_SECRET  -> kata sandi bebas buatan Anda (min. 24 karakter acak)
+//   WA_ADMIN_NUMBER           -> nomor WA admin (harus beda dari nomor pengirim Fonnte)
 // Di OrderHero (Webhook "Lisensi WarungAds Pro") tambahkan Header kustom:
 //   x-webhook-secret: <isi yang sama dengan ORDERHERO_WEBHOOK_SECRET>
 // (alternatif: tambahkan ?secret=<ORDERHERO_WEBHOOK_SECRET> di akhir URL webhook)
 import { supabaseFetch, parseBody, safeEqual, normalizePhone } from "./_lib.js";
 
+const ID_PRODUK_WARUNG = "6ae1a58fdeb28fa005030aa8";
+
+// OrderHero mengirim webhook untuk SEMUA produk. Hasil: "warung" | "lain" | "tidak_terbaca"
+function jenisProduk(raw, d) {
+  const sumber = [d, ...(Array.isArray(d.items) ? d.items : []), ...(Array.isArray(raw.items) ? raw.items : [])];
+  const nilai = sumber
+    .flatMap((x) => [x?.product_id, x?.productId, x?.product_name, x?.productName, x?.product?.id, x?.product?.name,
+      typeof x?.product === "string" ? x.product : null])
+    .filter(Boolean)
+    .map(String);
+  if (!nilai.length) return "tidak_terbaca"; // jangan sampai pembeli asli tidak dapat kode
+  return nilai.some((v) => v === ID_PRODUK_WARUNG || /warung\s*(ads|studio)/i.test(v)) ? "warung" : "lain";
+}
+
 function generateLicenseCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const rand = (n) => { const b = new Uint8Array(n); globalThis.crypto.getRandomValues(b); return Array.from(b, (x) => chars[x % chars.length]).join(""); };
   return `WARUNGADS-${rand(6)}-${rand(4)}`;
+}
+
+// Notif ke admin. Kegagalan di sini hanya dicatat, tidak menggagalkan webhook.
+async function notifAdmin(judul, d, orderId, buyerName, buyerPhone) {
+  const target = normalizePhone(process.env.WA_ADMIN_NUMBER || "");
+  if (!target) { console.error("WA_ADMIN_NUMBER belum diisi"); return; }
+  const produk = d.product_name || d.items?.[0]?.product_name || d.product || "-";
+  const total = Number(d.total_amount || d.amount || d.total || 0);
+  const message = `${judul}
+Produk: ${produk}
+Total: ${total ? "Rp " + total.toLocaleString("id-ID") : "-"}
+Nama: ${buyerName}
+WA: ${buyerPhone || "-"}
+Order: ${d.order_number || orderId}`;
+  const wa = await fetch("https://api.fonnte.com/send", {
+    method: "POST",
+    headers: { Authorization: process.env.FONNTE_TOKEN, "Content-Type": "application/json" },
+    body: JSON.stringify({ target, message }),
+  }).then((r) => r.text()).catch((e) => "ERR " + e.message);
+  if (!/"status"\s*:\s*true/.test(wa)) console.error("FONNTE ADMIN GAGAL:", wa);
 }
 
 export default async function handler(req, res) {
@@ -37,7 +72,18 @@ export default async function handler(req, res) {
 
     // Hanya proses kalau sudah lunas
     const isPaid = ["paid", "success", "lunas", "completed", "settlement"].includes(statusRaw);
-    if (!isPaid) return res.status(200).json({ ok: true, skipped: "belum lunas: " + statusRaw });
+    if (!isPaid) {
+      await notifAdmin("🛒 ORDER BARU (belum lunas)", d, orderId, buyerName, buyerPhone);
+      return res.status(200).json({ ok: true, skipped: "belum lunas: " + statusRaw });
+    }
+
+    // Produk lain: kabari admin saja, jangan buat lisensi WarungAds
+    const jenis = jenisProduk(raw, d);
+    if (jenis === "lain") {
+      await notifAdmin("💰 ORDER LUNAS (produk lain, tanpa lisensi WarungAds)", d, orderId, buyerName, buyerPhone);
+      return res.status(200).json({ ok: true, skipped: "bukan produk WarungAds" });
+    }
+    if (jenis === "tidak_terbaca") console.error("PRODUK TIDAK TERBACA, lisensi tetap dibuat:", orderId);
 
     // 1. Sudah pernah diproses? (OrderHero bisa mengirim webhook lebih dari sekali)
     const checkOrder = await supabaseFetch(`orders?order_id=eq.${encodeURIComponent(orderId)}&select=order_id`, "GET");
@@ -105,6 +151,9 @@ Simpan kode ini baik-baik ya!`;
     } else {
       console.error("NOMOR WA KOSONG untuk order", orderId);
     }
+
+    // 6. Kabari admin
+    await notifAdmin(jenis === "tidak_terbaca" ? "⚠️ ORDER LUNAS (produk tidak terbaca, cek manual)" : "💰 ORDER LUNAS", d, orderId, buyerName, buyerPhone);
 
     // Kode lisensi TIDAK dikembalikan di respons (hanya dikirim via WA)
     return res.status(200).json({ ok: true, order_id: orderId });
