@@ -1381,6 +1381,19 @@
   </div>
 
   <!-- 6. MODAL VIP -->
+  <div id="leadModal" role="dialog" aria-modal="true" aria-label="Nomor WhatsApp" style="display:none;position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:16px;">
+    <form id="leadForm" novalidate style="width:100%;max-width:360px;background:#161925;color:#f8fafc;border:1px solid rgba(255,235,59,.45);border-radius:18px;padding:20px;">
+      <div style="font-weight:900;font-size:1.05rem;margin-bottom:6px;">📲 Satu langkah lagi</div>
+      <p style="font-size:.8rem;color:#cbd5e1;margin:0 0 12px;">Isi nama dan nomor WhatsApp untuk mengunduh hasil trial Anda.</p>
+      <input id="leadName" type="text" autocomplete="name" maxlength="80" placeholder="Nama Anda" style="width:100%;box-sizing:border-box;margin-bottom:8px;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f111a;color:#fff;font-size:16px;">
+      <input id="leadWa" type="tel" inputmode="numeric" autocomplete="tel" maxlength="20" placeholder="Nomor WhatsApp, 0812xxxxxxx" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f111a;color:#fff;font-size:16px;">
+      <div id="leadMsg" style="min-height:18px;font-size:.75rem;color:#fca5a5;margin:6px 0;"></div>
+      <button type="submit" style="width:100%;padding:13px;border:0;border-radius:11px;font-weight:900;color:#fff;background:linear-gradient(90deg,#ee1d23,#ff6a00);">Unduh Hasil Saya</button>
+      <button id="leadCancel" type="button" style="width:100%;margin-top:8px;padding:8px;border:0;background:none;color:#94a3b8;font-size:.8rem;">Batal</button>
+      <p style="font-size:.68rem;color:#94a3b8;margin:8px 0 0;">Nomor Anda dipakai untuk bantuan dan info promo WarungAds. Bisa minta dihapus kapan saja.</p>
+    </form>
+  </div>
+
   <div id="vipModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4" role="dialog" aria-modal="true">
     <div class="w-full max-w-md modal-card p-5 sm:p-6">
       <div class="flex items-start justify-between gap-2 mb-3">
@@ -4567,6 +4580,34 @@ function drawScene(c, W, H, t, opts = {}) {
       updateCaptionsAndCro();
       switchTab("poster");
       showToast("✨ Harga anti-boncos diterapkan ke Poster, Reels & Caption!");
+    });
+
+    // Minta nomor WA sekali sebelum unduhan trial (disimpan lewat /api/leads). Member VIP dilewati.
+    const LS_LEAD = "warungads_lead";
+    let leadBypass = false, leadTarget = null;
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest && e.target.closest("#btnExportReels,#btnShareReels,#btnExportPoster,#btnSharePoster");
+      if (!btn || leadBypass || state.vip || safeLSGet(LS_LEAD)) return;
+      if (getTrialRemainingSec() <= 30 || isTrialDownloadLocked()) return; // waktu hampir habis / jatah habis: jangan dihalangi form
+      e.preventDefault(); e.stopPropagation();
+      leadTarget = btn;
+      $("leadMsg").textContent = "";
+      $("leadModal").style.display = "flex";
+    }, true);
+    $("leadCancel").addEventListener("click", () => { $("leadModal").style.display = "none"; });
+    $("leadForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nama = $("leadName").value.trim();
+      let wa = $("leadWa").value.replace(/\D/g, "");
+      if (wa.startsWith("0")) wa = "62" + wa.slice(1); else if (wa.startsWith("8")) wa = "62" + wa;
+      if (!nama || !/^628\d{7,12}$/.test(wa)) { $("leadMsg").textContent = "Isi nama dan nomor WhatsApp yang benar (contoh 0812xxxxxxx)."; return; }
+      fetch("/api/leads", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nama, whatsapp: wa, pesan: "Unduh hasil trial: " + (leadTarget ? leadTarget.id : "") }) })
+        .then((r) => { if (r.ok) safeLSSet(LS_LEAD, "1"); }).catch(() => {});
+      $("leadModal").style.display = "none";
+      // klik ulang langsung (tanpa menunggu server) supaya izin share/unduh browser tetap berlaku
+      leadBypass = true;
+      try { if (leadTarget) leadTarget.click(); } finally { leadBypass = false; }
     });
 
     $("btnExportReels").addEventListener("click", () => exportReelsVideo("download"));
