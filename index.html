@@ -363,6 +363,16 @@
     }
 
     footer { text-align: center; padding: 28px 16px; font-size: .74rem; color: var(--muted); border-top: 1px solid var(--border); }
+    /* Hero: foto HP -> poster */
+    .hero-ba { display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:center; margin:0 0 14px; }
+    .hero-ba figure { margin:0; }
+    .hero-ba img { width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:14px; border:2px solid var(--border); }
+    .hero-ba figure:last-child img { border-color:var(--yellow); box-shadow:0 14px 30px rgba(255,235,59,.18); }
+    .hero-ba figcaption { font-size:.72rem; font-weight:800; text-align:center; margin-top:6px; color:#cbd5e1; }
+    .hero-ba-arrow { font-size:1.3rem; font-weight:900; color:var(--yellow); }
+    .hero-vs { list-style:none; padding:0; margin:0 0 16px; display:grid; gap:7px; font-size:.84rem; font-weight:700; }
+    .hero-vs li { padding:9px 12px; border-radius:11px; background:var(--card); border:1px solid var(--border); }
+    .hero-vs li.yes { background:rgba(16,185,129,.16); border-color:rgba(16,185,129,.6); }
   </style>
 </head>
 <body>
@@ -390,8 +400,35 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
-        <div class="eyebrow">🚀 BARU v8.0 • Musik Template + Rekam Suara Promo • 100% Foto Asli</div>
-        <h1>Sulap Foto HP Warung Jadi <span class="hl">Video Reels MP4 Bersuara</span> & Poster Promo dalam 60 Detik!</h1>
+        <div class="eyebrow">⛔ STOP BAYAR APLIKASI AI BULANAN</div>
+        <h1>Foto Menu dari HP Jadi <span class="hl">Poster &amp; Video Iklan</span>. Cukup Rp 99.000 Sekali Bayar.</h1>
+
+        <div class="hero-ba">
+          <figure>
+            <img src="./assets/lp/ba-geprek-before.webp" width="540" height="810" alt="Foto ayam geprek asli dari HP" fetchpriority="high">
+            <figcaption>1. Foto dari HP</figcaption>
+          </figure>
+          <span class="hero-ba-arrow" aria-hidden="true">➜</span>
+          <figure>
+            <img src="./assets/lp/hero-poster-geprek.webp" width="540" height="675" alt="Poster promo ayam geprek yang dibuat aplikasi WarungAds dari foto tersebut" fetchpriority="high">
+            <figcaption>2. Poster jadi dari aplikasi</figcaption>
+          </figure>
+        </div>
+
+        <ul class="hero-vs">
+          <li class="no">❌ Sewa fotografer: Rp 1,5 juta / sesi</li>
+          <li class="no">❌ Aplikasi AI lain: bayar kredit tiap bulan</li>
+          <li class="yes">⭐ WarungAds Studio: Rp 99.000 sekali bayar, garansi 7 hari</li>
+        </ul>
+
+        <a href="https://digitalflash.orderhero.id/form/warung-studio-ads" class="btn-main js-cta">
+          🔥 AMBIL AKSES SELAMANYA — RP 99.000
+        </a>
+        <a href="/app" class="btn-app-trial js-app-cta">
+          🔓 Coba Gratis 3 Menit Pakai Foto Menu Anda →
+        </a>
+        <div class="cta-note">⚡ Trial gratis 3 menit (1× unduh) langsung di HP • Member VIP cukup masukkan Order ID • Garansi 7 hari</div>
+
         <p class="hero-sub">
           Pembeli makan pakai mata dulu! Cukup jepret atau upload foto menu asli Anda dari HP—langsung jadi video iklan <strong>uap panas, harga coret dinamis, lencana GoFood/GrabFood/ShopeeFood</strong>, plus hitung harga ojol anti-boncos.
         </p>
@@ -402,13 +439,6 @@
           <li><span class="chk">✔</span><span><strong>100% Produk Asli Warung Anda:</strong> Tidak merusak bentuk makanan seperti AI generatif yang bikin pelanggan kecewa.</span></li>
           <li><span class="chk">✔</span><span><strong>Sekali Bayar Seumur Hidup:</strong> Bebas buat ratusan poster & video tanpa takut kredit habis tiap bulan.</span></li>
         </ul>
-        <a href="https://digitalflash.orderhero.id/form/warung-studio-ads" class="btn-main js-cta">
-          🔥 AMBIL AKSES SELAMANYA — RP 99.000
-        </a>
-        <a href="/app" class="btn-app-trial js-app-cta">
-          🔓 Coba Trial Gratis 3 Menit / Login VIP Aplikasi →
-        </a>
-        <div class="cta-note">⚡ Trial gratis 3 menit (1× unduh) langsung di HP • Member VIP cukup masukkan Order ID • Garansi 7 hari</div>
       </div>
 
       <!-- PHONE MOCKUP: REAL MP4 VIDEO + LIVE CANVAS DEMO -->
