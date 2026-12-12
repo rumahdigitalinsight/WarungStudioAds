@@ -12,6 +12,10 @@
   <meta name="apple-mobile-web-app-title" content="WarungAds Pro">
 
   <!-- PWA Manifest & Icons -->
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="48x48" href="/app/icons/favicon-48.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/app/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/app/icons/apple-touch-icon.png">
 
   <!-- Pre-Paint Theme Bootloader -->
   <script>
@@ -52,7 +56,7 @@
   </script>
 
   <!-- MP4 Muxer Lokal + Fallback CDN -->
-  <script defer src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js"></script>
+  <script defer src="/vendor/mp4-muxer.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js';document.head.appendChild(s);"></script>
 
   <style>
     /* Default Dark Theme */
@@ -1579,6 +1583,33 @@
     // =========================================================================
     // 0. SERVICE WORKER AUTO-UPDATE (Membersihkan Cache Lama di Chrome Biasa)
     // =========================================================================
+    if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js", { scope: "/app" }).then((reg) => { reg.update().catch(() => {}); }).catch(() => {});
+      });
+    }
+
+    // ===== PWA: tombol "Pasang Aplikasi" (Android/Chrome) + panduan iPhone =====
+    (() => {
+      const standalone = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      let deferred = null;
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.id = "btnInstallPwa"; btn.textContent = "📲 Pasang Aplikasi";
+      btn.style.cssText = "position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;display:none;padding:10px 14px;border-radius:999px;font:800 13px Inter,sans-serif;color:#111;background:linear-gradient(135deg,#ffeb3b,#ff6a00);box-shadow:0 10px 26px rgba(0,0,0,.45);border:0";
+      const close = document.createElement("span"); close.textContent = " ✕"; close.style.cssText = "margin-left:6px;opacity:.6"; btn.appendChild(close);
+      document.addEventListener("DOMContentLoaded", () => document.body.appendChild(btn));
+      const hideFor7d = () => { try { localStorage.setItem("warungads_pwa_hide", String(Date.now() + 7 * 864e5)); } catch (_) {} btn.style.display = "none"; };
+      const hidden = () => { try { return Number(localStorage.getItem("warungads_pwa_hide") || 0) > Date.now(); } catch (_) { return false; } };
+      window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; if (!standalone() && !hidden()) btn.style.display = "inline-flex"; });
+      btn.addEventListener("click", async (e) => {
+        if (e.target === close) { hideFor7d(); return; }
+        if (deferred) { deferred.prompt(); const r = await deferred.userChoice.catch(() => null); deferred = null; btn.style.display = "none"; if (r && r.outcome === "accepted") showToast("✅ WarungAds dipasang! Buka dari ikon di layar utama HP."); return; }
+        showToast("📲 iPhone: ketuk tombol Bagikan (kotak panah) di Safari → pilih 'Tambah ke Layar Utama'.");
+      });
+      window.addEventListener("appinstalled", () => { btn.style.display = "none"; });
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+      window.addEventListener("load", () => { if (isIOS && !standalone() && !hidden()) btn.style.display = "inline-flex"; });
+    })();
 
     // =========================================================================
     // A. KONFIGURASI TRIAL & SUPABASE VIP GATE
